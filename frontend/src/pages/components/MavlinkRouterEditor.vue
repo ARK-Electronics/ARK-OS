@@ -245,6 +245,16 @@ function stripComment(value) {
   const idx = value.indexOf('#');
   return idx === -1 ? value.trim() : value.slice(0, idx).trim();
 }
+// Parse a mavlink-router message ID list. mavlink-router's own format is
+// comma-separated ("0,1,2"); also accept whitespace so older files written
+// space-separated by this editor still load.
+function parseMsgIdList(value) {
+  return value
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map(token => parseInt(token, 10))
+    .filter(id => Number.isInteger(id) && id >= 0);
+}
 
 export default {
   props: ['serviceName'],
@@ -311,19 +321,19 @@ export default {
 
           if (key === 'AllowMsgIdOut') {
             currentEndpoint.msgFilterOut.mode = 'allow';
-            currentEndpoint.msgFilterOut.ids = value.split(/\s+/).filter(Boolean).map(Number);
+            currentEndpoint.msgFilterOut.ids = parseMsgIdList(value);
             currentEndpoint.msgFilterOpen = true;
           } else if (key === 'BlockMsgIdOut') {
             currentEndpoint.msgFilterOut.mode = 'block';
-            currentEndpoint.msgFilterOut.ids = value.split(/\s+/).filter(Boolean).map(Number);
+            currentEndpoint.msgFilterOut.ids = parseMsgIdList(value);
             currentEndpoint.msgFilterOpen = true;
           } else if (key === 'AllowMsgIdIn') {
             currentEndpoint.msgFilterIn.mode = 'allow';
-            currentEndpoint.msgFilterIn.ids = value.split(/\s+/).filter(Boolean).map(Number);
+            currentEndpoint.msgFilterIn.ids = parseMsgIdList(value);
             currentEndpoint.msgFilterOpen = true;
           } else if (key === 'BlockMsgIdIn') {
             currentEndpoint.msgFilterIn.mode = 'block';
-            currentEndpoint.msgFilterIn.ids = value.split(/\s+/).filter(Boolean).map(Number);
+            currentEndpoint.msgFilterIn.ids = parseMsgIdList(value);
             currentEndpoint.msgFilterOpen = true;
           } else {
             currentEndpoint.config[key] = value;
@@ -470,14 +480,14 @@ export default {
     appendMsgFilterLines(lines, endpoint) {
       const { msgFilterOut, msgFilterIn } = endpoint;
       if (msgFilterOut.mode === 'allow' && msgFilterOut.ids.length > 0) {
-        lines.push(`AllowMsgIdOut = ${msgFilterOut.ids.join(' ')}`);
+        lines.push(`AllowMsgIdOut = ${msgFilterOut.ids.join(', ')}`);
       } else if (msgFilterOut.mode === 'block' && msgFilterOut.ids.length > 0) {
-        lines.push(`BlockMsgIdOut = ${msgFilterOut.ids.join(' ')}`);
+        lines.push(`BlockMsgIdOut = ${msgFilterOut.ids.join(', ')}`);
       }
       if (msgFilterIn.mode === 'allow' && msgFilterIn.ids.length > 0) {
-        lines.push(`AllowMsgIdIn = ${msgFilterIn.ids.join(' ')}`);
+        lines.push(`AllowMsgIdIn = ${msgFilterIn.ids.join(', ')}`);
       } else if (msgFilterIn.mode === 'block' && msgFilterIn.ids.length > 0) {
-        lines.push(`BlockMsgIdIn = ${msgFilterIn.ids.join(' ')}`);
+        lines.push(`BlockMsgIdIn = ${msgFilterIn.ids.join(', ')}`);
       }
     },
     getDefaultConfig(type) {
