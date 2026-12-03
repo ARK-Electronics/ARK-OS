@@ -85,6 +85,15 @@
                 <input type="number" v-model="endpoint.config.RetryTimeout" :disabled="!endpoint.isEditing" />
               </div>
 
+              <!-- Settings from the config file this editor has no field for.
+                   Shown read-only; saving writes them back unchanged. -->
+              <div v-if="extraConfigEntries(endpoint).length" class="extra-settings">
+                <p class="extra-settings-title">
+                  Other settings <span class="extra-settings-note">(read-only, edit the config file to change)</span>
+                </p>
+                <code v-for="[key, value] in extraConfigEntries(endpoint)" :key="key" class="extra-setting">{{ key }} = {{ value }}</code>
+              </div>
+
               <!-- Message Filtering Section (all endpoint types) -->
               <div class="msg-filter-section">
                 <button
@@ -237,6 +246,13 @@
 
 <script>
 import axios from 'axios';
+// Config keys the template renders an input for, per endpoint type. Any other
+// key on an endpoint is listed read-only under "Other settings".
+const EDITOR_FIELDS = {
+  Udp: ['Mode', 'Address', 'Port'],
+  Uart: ['Device', 'Baud', 'FlowControl'],
+  Tcp: ['Address', 'Port', 'RetryTimeout'],
+};
 function emptyFilter() {
   return { mode: 'none', ids: [], newId: '', idError: '' };
 }
@@ -514,6 +530,10 @@ export default {
     toggleEdit(index) {
       this.endpoints[index].isEditing = !this.endpoints[index].isEditing;
     },
+    extraConfigEntries(endpoint) {
+      const shown = EDITOR_FIELDS[endpoint.type] || [];
+      return Object.entries(endpoint.config).filter(([key]) => !shown.includes(key));
+    },
     toggleMsgFilter(index) {
       this.endpoints[index].msgFilterOpen = !this.endpoints[index].msgFilterOpen;
     },
@@ -736,6 +756,38 @@ label {
 
 .uppercase {
   text-transform: uppercase;
+}
+
+/* ── Other (read-only) settings ────────────────────────────────── */
+
+.extra-settings {
+  margin-top: 10px;
+  border-top: 1px solid var(--ark-color-black-shadow);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.extra-settings-title {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.extra-settings-note {
+  font-weight: normal;
+  opacity: 0.6;
+}
+
+.extra-setting {
+  font-family: monospace;
+  font-size: 13px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background-color: var(--ark-color-black-shadow);
+  align-self: flex-start;
+  word-break: break-all;
 }
 
 /* ── Message Filtering ─────────────────────────────────────────── */
