@@ -84,13 +84,15 @@ grace=0
 while :; do
     wait_for_fc "$grace"
     grace=15
+    # Identify the port now, before the startup delay, so an FC that resets
+    # during the delay also counts as gone.
+    id=$(usb_id "$DEVICE_PATH")
 
     # Enable mavlink USB stream first
     /usr/lib/ark-os/venv/bin/python3 /usr/lib/ark-os/scripts/vbus_enable.py
 
     sleep 3
 
-    id=$(usb_id "$DEVICE_PATH")
     /usr/lib/ark-os/bin/mavlink-routerd
     rc=$?
 
