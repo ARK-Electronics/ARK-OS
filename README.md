@@ -79,10 +79,11 @@ sudo ./packaging/install_ark_os.sh --platform=modalix --ark-os-version=<ark-os-v
 ```
 
 To build it yourself, use arm64 Debian 12 or eLxr 12 for SiMa 2.x, and Debian 13 or
-eLxr 26.04 for SiMa 3.x:
+eLxr 26.04 for SiMa 3.x. The package is named after the build host's codename
+(`bookworm`, `aria`, `trixie` or `bianca`):
 ```
 ./packaging/build.sh modalix --version=X.Y.Z
-sudo ./packaging/install_ark_os.sh --platform=modalix ./ark-os-modalix-trixie_X.Y.Z_arm64.deb
+sudo ./packaging/install_ark_os.sh --platform=modalix ./ark-os-modalix-*_X.Y.Z_arm64.deb
 ```
 
 Details: [`platform/modalix/README.md`](platform/modalix/README.md).

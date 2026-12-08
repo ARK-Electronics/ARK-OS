@@ -38,7 +38,8 @@ build on an aria device and the trixie build on a bianca device for the same rea
 
 ```bash
 # as root on the device (user must be sima — SiMa default)
-sudo ./packaging/install_ark_os.sh --platform=modalix ./ark-os-modalix-<bookworm|trixie>_*.deb
+# the bookworm build on SiMa 2.x, the trixie build on SiMa 3.x; keep just one .deb here
+sudo ./packaging/install_ark_os.sh --platform=modalix ./ark-os-modalix-*_arm64.deb
 # or:
 sudo ./packaging/install_ark_os.sh --platform=modalix --ark-os-version=X.Y.Z
 ```
