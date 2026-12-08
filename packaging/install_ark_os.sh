@@ -206,12 +206,20 @@ info "Platform: $PLATFORM"
 [ -n "$CODENAME" ] || CODENAME="$(detect_codename || true)"
 [ -n "$CODENAME" ] && info "OS codename: $CODENAME"
 
-# The release only carries codenames CI builds (build-deb.yml). eLxr 12 (aria) is
-# Debian 12 / Python 3.11, so it installs the bookworm build -- the same pairing
-# the deb's preinst accepts. Without this the download URL would 404 on aria.
-if [ "$PLATFORM" = "modalix" ] && [ "$CODENAME" = "aria" ]; then
-    CODENAME="bookworm"
-    info "Using the $CODENAME build (aria is Debian 12 / Python 3.11)"
+# The release only carries codenames CI builds (build-deb.yml). eLxr reports its own
+# codename, so install the build of the Debian release it is based on -- the same
+# pairs the deb's preinst accepts. Without this the download URL would 404 on eLxr.
+if [ "$PLATFORM" = "modalix" ]; then
+    case "$CODENAME" in
+        aria)
+            CODENAME="bookworm"
+            info "Using the $CODENAME build (eLxr 12 aria is Debian 12 / Python 3.11)"
+            ;;
+        bianca)
+            CODENAME="trixie"
+            info "Using the $CODENAME build (eLxr 26.04 bianca, SiMa 3.x, is Debian 13 / Python 3.13)"
+            ;;
+    esac
 fi
 
 # Every ARK-OS service runs as User=$PLATFORM (baked into the unit files). Modern
@@ -246,12 +254,10 @@ else
         die "multiple ark-os-${PLATFORM} debs in $(pwd); pass the one to install as an argument."
     elif [ -n "$ARK_OS_VERSION" ]; then
         [ -n "$CODENAME" ] || die "could not determine this device's OS codename to name the download; pass --codename=<bookworm|trixie|noble|…>."
-        # A Modalix reports eLxr 12's own codename (aria), but releases ship the
-        # ABI-compatible bookworm build until a native eLxr builder exists (see the
-        # modalix leg of .github/workflows/build-deb.yml). Prefer the exact codename
-        # so an aria asset wins the day it is published.
+        # eLxr codenames were mapped to their Debian release above. Never fall back
+        # to another Debian release's build: the bundled runtime is ABI-bound to one,
+        # and the preinst refuses it (a bookworm build on bianca, for example).
         CANDIDATES="$CODENAME"
-        [ "$PLATFORM" = modalix ] && [ "$CODENAME" != bookworm ] && CANDIDATES="$CODENAME bookworm"
         ARK_OS_DEB=""
         for candidate in $CANDIDATES; do
             name="ark-os-${PLATFORM}-${candidate}_${ARK_OS_VERSION}_arm64.deb"

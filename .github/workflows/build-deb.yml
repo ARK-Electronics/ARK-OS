@@ -48,6 +48,14 @@ jobs:
             runner: ubuntu-22.04-arm
             container: "debian:bookworm"
             extra_deps: ""
+          # SiMa 3.x ships eLxr 26.04 (bianca), which is Debian 13 / Python 3.13 class.
+          # Same approach as the eLxr 12 leg: build in debian:trixie and publish
+          # ark-os-modalix-trixie, which the preinst and install_ark_os.sh pair with bianca.
+          - platform: modalix
+            codename: trixie
+            runner: ubuntu-22.04-arm
+            container: "debian:trixie"
+            extra_deps: ""
     # Build each platform on a host whose OS matches the target so the bundled venv
     # and natively-compiled binaries are ABI-compatible. The venv is created with
     # `python3 -m venv --copies`, which ships the interpreter but resolves the stdlib
@@ -57,7 +65,8 @@ jobs:
     #   - jetson: ubuntu-24.04-arm natively    (Noble / Python 3.12  = JetPack 7 rootfs)
     #   - pi:     a debian:bookworm container  (Debian 12 / Python 3.11 = Raspberry Pi OS Bookworm)
     #   - pi:     a debian:trixie   container  (Debian 13 / Python 3.13 = Raspberry Pi OS Trixie)
-    #   - modalix: debian:bookworm container   (Python 3.11 ≈ eLxr 12 / aria)
+    #   - modalix: debian:bookworm container   (Python 3.11 ≈ eLxr 12 / aria, SiMa 2.x)
+    #   - modalix: debian:trixie   container   (Python 3.13 ≈ eLxr 26.04 / bianca, SiMa 3.x)
     # The container runs on the same arm64 host. Each leg's `codename` (the host's OS
     # release) is part of the package name (ark-os-<platform>-<codename>); supporting a
     # new release is one more leg here plus an entry in build.sh's BASELINES table.
