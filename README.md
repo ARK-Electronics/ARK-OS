@@ -62,15 +62,27 @@ sudo apt install -y python3-pip && sudo pip3 install --break-system-packages "je
 sudo jtop --install-service
 ```
 
-#### Modalix (SiMa eLxr 12 / JAJ or PAB V3 + Modalix)
+#### Modalix (SiMa eLxr / JAJ or PAB V3 + Modalix)
 Flash the SiMa eLxr base image first (see meta-ark-simaai bring-up), then install the
 `modalix` package as user **`sima`**. No jetson-stats. DDS defaults to **UDP Ethernet
-:8888** (not Telem2 UART); change it from the Services tab. Build on arm64 Debian 12
-or eLxr 12:
+:8888** (not Telem2 UART); change it from the Services tab. The package follows the
+Debian release the SiMa image is based on:
 
+| SiMa release | eLxr (`VERSION_CODENAME`) | Package |
+|--------------|---------------------------|---------|
+| 2.x | eLxr 12 (`aria`), Debian 12 | `ark-os-modalix-bookworm` |
+| 3.x | eLxr 26.04 (`bianca`), Debian 13 | `ark-os-modalix-trixie` |
+
+`--ark-os-version` picks the matching build from the release:
+```
+sudo ./packaging/install_ark_os.sh --platform=modalix --ark-os-version=<ark-os-ver>
+```
+
+To build it yourself, use arm64 Debian 12 or eLxr 12 for SiMa 2.x, and Debian 13 or
+eLxr 26.04 for SiMa 3.x:
 ```
 ./packaging/build.sh modalix --version=X.Y.Z
-sudo ./packaging/install_ark_os.sh --platform=modalix ./ark-os-modalix-bookworm_X.Y.Z_arm64.deb
+sudo ./packaging/install_ark_os.sh --platform=modalix ./ark-os-modalix-trixie_X.Y.Z_arm64.deb
 ```
 
 Details: [`platform/modalix/README.md`](platform/modalix/README.md).

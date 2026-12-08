@@ -8,9 +8,9 @@
 # read from the build host's OS release. The helper scripts read the exported
 # environment below; run them via this orchestrator, not directly.
 #
-# modalix: SiMa Modalix SoM on eLxr 12 (aria) / ARK Just a Jetson. Service user
-# is 'sima' (SiMa eLxr default), not 'modalix'. Build on aarch64 eLxr 12 or a
-# bookworm host with ARK_OS_ALLOW_HOST_MISMATCH only for packaging dry-runs.
+# modalix: SiMa Modalix SoM on eLxr 12 (aria, SiMa 2.x) or eLxr 26.04 (bianca,
+# SiMa 3.x). Service user is 'sima' (SiMa eLxr default), not 'modalix'. Build on
+# aarch64 eLxr or the matching Debian release (bookworm for aria, trixie for bianca).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -79,7 +79,8 @@ case "$PLATFORM" in
     jetson)  BASELINES="noble:3.12" ;;                # JetPack 7; JetPack 6 builds on the jetpack6 branch
     pi)      BASELINES="bookworm:3.11 trixie:3.13" ;;  # Debian 12 (Pi OS Bookworm) / Debian 13 (Pi OS Trixie)
     # eLxr 12 (aria) is Debian 12-based with Python 3.11 — same ABI class as bookworm.
-    modalix) BASELINES="aria:3.11 bookworm:3.11" ;;
+    # eLxr 26.04 (bianca, SiMa 3.x) is Debian 13-based with Python 3.13 — same as trixie.
+    modalix) BASELINES="aria:3.11 bookworm:3.11 bianca:3.13 trixie:3.13" ;;
 esac
 
 HOST_CODENAME=""
