@@ -250,22 +250,22 @@ install -m 0755 "$GO2RTC_CACHE" "$BIN_DIR/go2rtc"
 # in ui/. It is staged whole, as its own directory, because the executable finds both
 # by their place next to it.
 ARK32_DIR="$BUILD_DIR$PKG_PREFIX/ark32"
-if [ -n "${ARK32_ARCHIVE:-}" ]; then
-    echo "==> ark32 (local archive $ARK32_ARCHIVE, not the pinned release)"
-    ARK32_TARBALL="$ARK32_ARCHIVE"
+if [ -n "${ARK32_CONFIGURATOR_ARCHIVE:-}" ]; then
+    echo "==> ark32 (local archive $ARK32_CONFIGURATOR_ARCHIVE, not the pinned release)"
+    ARK32_TARBALL="$ARK32_CONFIGURATOR_ARCHIVE"
 else
-    echo "==> ark32 ($ARK32_VERSION)"
-    [ -n "$ARK32_SHA256" ] \
-        || { echo "ERROR: ARK32_SHA256 is empty in versions.env; pin the ark32 $ARK32_VERSION release, or set ARK32_ARCHIVE" >&2; exit 1; }
-    ARK32_TARBALL="$REPO_ROOT/build/ark32-linux-arm64-${ARK32_VERSION}.tar.gz"
+    echo "==> ark32 ($ARK32_CONFIGURATOR_VERSION)"
+    [ -n "$ARK32_CONFIGURATOR_SHA256" ] \
+        || { echo "ERROR: ARK32_CONFIGURATOR_SHA256 is empty in versions.env; pin the ark32 $ARK32_CONFIGURATOR_VERSION release, or set ARK32_CONFIGURATOR_ARCHIVE" >&2; exit 1; }
+    ARK32_TARBALL="$REPO_ROOT/build/ark32-linux-arm64-${ARK32_CONFIGURATOR_VERSION}.tar.gz"
     if [ ! -f "$ARK32_TARBALL" ]; then
         echo "    downloading ark32-linux-arm64.tar.gz"
         curl -fsSL -o "$ARK32_TARBALL.partial" \
-            "https://github.com/ARK-Electronics/ark32-configurator/releases/download/v${ARK32_VERSION}/ark32-linux-arm64.tar.gz"
+            "https://github.com/ARK-Electronics/ark32-configurator/releases/download/v${ARK32_CONFIGURATOR_VERSION}/ark32-linux-arm64.tar.gz"
         mv "$ARK32_TARBALL.partial" "$ARK32_TARBALL"
     fi
-    echo "${ARK32_SHA256}  ${ARK32_TARBALL}" | sha256sum -c - \
-        || { echo "ERROR: ark32 checksum mismatch — ARK32_SHA256 in versions.env does not match ark32 $ARK32_VERSION" >&2; exit 1; }
+    echo "${ARK32_CONFIGURATOR_SHA256}  ${ARK32_TARBALL}" | sha256sum -c - \
+        || { echo "ERROR: ark32 checksum mismatch — ARK32_CONFIGURATOR_SHA256 in versions.env does not match ark32 $ARK32_CONFIGURATOR_VERSION" >&2; exit 1; }
 fi
 rm -rf "$ARK32_DIR"
 mkdir -p "$ARK32_DIR"
