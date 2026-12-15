@@ -232,8 +232,8 @@ for p in \
     "$PKG$ARK/ark-ui-backend/index.js" \
     "$PKG/var/www/ark-ui/html" \
     "$PKG$ARK/flight-review/app/serve.py" \
-    "$PKG$ARK/ark32/ark32.mjs" \
-    "$PKG$ARK/ark32/ui/index.html" \
+    "$PKG$ARK/ark32-configurator/ark32-cli.mjs" \
+    "$PKG$ARK/ark32-configurator/ui/index.html" \
     "$PKG$ARK/libexec/ark_os_firstboot.sh" \
     "$PKG/lib/systemd/system/ark-os-firstboot.service" \
     "$PKG/DEBIAN/control"; do

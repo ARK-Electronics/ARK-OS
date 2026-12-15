@@ -3,7 +3,7 @@
     <iframe
       v-if="state === 'up'"
       class="esc-frame"
-      src="/ark32/"
+      src="/ark32-configurator/"
       title="ESC Configurator"
     ></iframe>
     <div v-else class="esc-message">
@@ -21,8 +21,8 @@
 </template>
 
 <script>
-// The configurator itself is ark32-configurator's own UI, served by `ark32 serve`
-// (esc-configurator.service) under /ark32/ and framed here, so it is the same app
+// The configurator itself is ark32-configurator's own UI, served by `ark32-cli serve`
+// (esc-configurator.service) under /ark32-configurator/ and framed here, so it is the same app
 // as ark32.arkelectron.com with the flight controller reached through this device.
 export default {
   name: 'EscPage',
@@ -41,7 +41,7 @@ export default {
   methods: {
     async probe() {
       try {
-        const response = await fetch('/ark32/api/health', { cache: 'no-store' });
+        const response = await fetch('/ark32-configurator/api/health', { cache: 'no-store' });
         if (response.ok) {
           this.state = 'up';
           return;

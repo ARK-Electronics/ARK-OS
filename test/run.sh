@@ -22,11 +22,11 @@ case "${1:-up}" in
       alexxit/go2rtc:latest
 
     # The ESCs page's backend: an extracted ark32-configurator device archive
-    # (ark32.mjs, node_modules/ and ui/), e.g. its `yarn generate:device && yarn build:device`
-    # output in packages/am32-cli/dist/device.
+    # (ark32-cli.mjs, node_modules/ and ui/), e.g. its `yarn generate:device && yarn build:device`
+    # output in packages/ark32-cli/dist/device.
     ARK32_MOUNT=()
     if [ -n "${ARK32_DIR:-}" ]; then
-      ARK32_MOUNT=(-v "$(cd "$ARK32_DIR" && pwd):/usr/lib/ark-os/ark32:ro")
+      ARK32_MOUNT=(-v "$(cd "$ARK32_DIR" && pwd):/usr/lib/ark-os/ark32-configurator:ro")
     fi
 
     # The userspace stack (managers + gateway + nginx + fake FC).
