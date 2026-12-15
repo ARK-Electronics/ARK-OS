@@ -51,8 +51,8 @@ COPY test/mavlink_stub.py /usr/lib/ark-os/test/mavlink_stub.py
 COPY test/bin/systemctl test/bin/journalctl /usr/local/bin/
 
 # ESC configurator: the unit's claim/release scripts as shipped, and the PTY pair the
-# simulated flight controller sits behind. The ark32 binary itself is mounted from a
-# linux-x64 archive at run time (ARK32_DIR in test/run.sh).
+# simulated flight controller sits behind. ark32 itself is mounted from an
+# ark32-device archive at run time (ARK32_DIR in test/run.sh) and runs on this image's Node 20.
 COPY services/esc-configurator/fc_port_claim.sh services/esc-configurator/fc_port_release.sh /usr/lib/ark-os/libexec/
 COPY test/pty_pair.py /usr/lib/ark-os/test/pty_pair.py
 RUN chmod +x /usr/local/bin/systemctl /usr/local/bin/journalctl \

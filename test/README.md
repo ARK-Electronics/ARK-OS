@@ -51,7 +51,7 @@ cd frontend && npm run serve   # http://localhost:8081 with HMR
 
 ## ESCs page (SITL)
 
-The ESCs page needs ark32-configurator's `ark32` binary and its device UI, which the image doesn't build. `test/esc_sitl.sh` builds them from a configurator checkout (or takes `ARK32_DIR`, an extracted linux-x64 archive), brings the harness up with them mounted, and runs its checks:
+The ESCs page needs ark32-configurator's `ark32` binary and its device UI, which the image doesn't build. `test/esc_sitl.sh` builds them from a configurator checkout (or takes `ARK32_DIR`, an extracted `ark32-device` archive), brings the harness up with them mounted, and runs its checks:
 
 ```bash
 ARK32_CONFIGURATOR=~/code/ark/ark32-configurator bash test/esc_sitl.sh

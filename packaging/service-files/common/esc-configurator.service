@@ -16,7 +16,7 @@ RuntimeDirectoryPreserve=yes
 # leaves the flight controller talking MAVLink before mavlink-router gets the port
 # back: a PX4 session leaves SYS_USB_AUTO=1, where PX4 waits for the host to speak
 # first, and nothing behind the router does.
-ExecStart=/usr/lib/ark-os/ark32/ark32 serve \
+ExecStart=/usr/lib/ark-os/bin/node /usr/lib/ark-os/ark32/ark32.mjs serve \
     --listen 127.0.0.1:3006 \
     --device /dev/serial/by-id/*ARK*-if00 \
     --exclude *_BL_* --exclude *-BL_* --exclude *-BL-* \
