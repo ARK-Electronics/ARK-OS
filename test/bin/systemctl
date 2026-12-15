@@ -21,6 +21,9 @@ MANIFEST_DIR = "/usr/lib/ark-os/manifests"
 RUNNING = {
     "system-manager", "service-manager", "connection-manager",
     "autopilot-manager", "ark-ui-backend", "go2rtc",
+    # Not a process here, but the ESC configurator's claim stops and masks it and its
+    # release starts it, so it starts out "active" for those to act on.
+    "mavlink-router", "esc-configurator",
 }
 
 
@@ -52,7 +55,8 @@ def norm(name: str) -> str:
 
 
 def main() -> int:
-    args = sys.argv[1:]
+    quiet = "--quiet" in sys.argv[1:] or "-q" in sys.argv[1:]
+    args = [a for a in sys.argv[1:] if not a.startswith("-")]
     if not args:
         return 0
     op = args[0]
@@ -76,7 +80,8 @@ def main() -> int:
     name = norm(targets[0]) if targets else None
     if op == "is-active":
         state = units.get(name, {}).get("active", "inactive")
-        print(state)
+        if not quiet:
+            print(state)
         return 0 if state == "active" else 3
     if op == "is-enabled":
         state = units.get(name, {}).get("enabled", "disabled")
@@ -86,7 +91,14 @@ def main() -> int:
     if name is None or name not in units:
         # Unknown unit: succeed quietly (service-manager already gated on manifests).
         return 0
-    if op in ("start", "restart"):
+    if op in ("start", "restart") and units[name].get("masked"):
+        print(f"Failed to start {name}.service: Unit {name}.service is masked.", file=sys.stderr)
+        return 1
+    if op == "mask":
+        units[name]["masked"] = True
+    elif op == "unmask":
+        units[name]["masked"] = False
+    elif op in ("start", "restart"):
         units[name]["active"] = "active"
     elif op == "stop":
         units[name]["active"] = "inactive"

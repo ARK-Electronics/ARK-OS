@@ -8,11 +8,15 @@ moving values. This is the simplest possible stand-in — it does not answer par
 command requests; for that, point autopilot-manager at PX4 SITL instead.
 """
 import math
+import os
 import time
 
 from pymavlink import mavutil
 
 TARGET = "udpout:127.0.0.1:14571"
+# Present: the stub reports itself armed (`touch` it to test what refuses an armed
+# vehicle, such as the ESC configurator's claim).
+ARMED_FLAG = "/run/ark-os-test/armed"
 
 
 def main() -> None:
@@ -26,7 +30,7 @@ def main() -> None:
         mav.mav.heartbeat_send(
             mavutil.mavlink.MAV_TYPE_QUADROTOR,
             mavutil.mavlink.MAV_AUTOPILOT_PX4,
-            mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED,
+            mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED if os.path.exists(ARMED_FLAG) else 0,
             0,
             mavutil.mavlink.MAV_STATE_STANDBY,
         )
