@@ -49,6 +49,16 @@ cd frontend && npm run serve   # http://localhost:8081 with HMR
 
 `frontend/vue.config.js` already proxies `/api` → `localhost:3000`; add a `/video` proxy to `localhost:8080` if you need the Video page in dev mode. (The gateway's `:3000` is internal to the `arkos` container — publish it in `docker-compose.yml` with `ports: ["3000:3000"]` if your dev server needs to reach it directly.)
 
+## ESCs page (SITL)
+
+The ESCs page needs ark32-configurator's `ark32` binary and its device UI, which the image doesn't build. `test/esc_sitl.sh` builds them from a configurator checkout (or takes `ARK32_DIR`, an extracted linux-x64 archive), brings the harness up with them mounted, and runs its checks:
+
+```bash
+ARK32_CONFIGURATOR=~/code/ark/ark32-configurator bash test/esc_sitl.sh
+```
+
+The flight controller's USB port is a PTY pair (`pty_pair.py`), named like its `/dev/serial/by-id` entry, with ark32's simulator playing an ArduPilot flight controller and four ESCs on the far end. Everything else is real: nginx's `/ark32/` block, `ark32 serve` on node-serialport, the unit's `fc_port_claim.sh`/`fc_port_release.sh` against the `systemctl` shim (which now does `mask`), and autopilot-manager's flash guard. `touch /run/ark-os-test/armed` in the container makes the stub FC report armed. Neither PX4 nor ArduPilot does ESC passthrough in its own SITL, so the next tier is a bench device: ark32-configurator's `scripts/hitl/companion.sh`.
+
 ## Upgrading the fake FC to PX4 SITL
 
 The stub only emits telemetry. For real parameters/commands (so the Autopilot tabs are fully exercisable), drop in PX4 SITL and point the autopilot manager at it instead of the stub:
