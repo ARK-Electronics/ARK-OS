@@ -94,6 +94,10 @@ OUT=$("${ARK32[@]}" -p "$BRIDGE" enumerate 2>&1)
 RC=$?
 [ "$RC" -eq 0 ] && [ "$(echo "$OUT" | grep -c ' ok ')" -eq 4 ] && pass 'enumerate finds 4 ESCs on the simulated ArduPilot FC' || fail "enumerate exited $RC: $OUT"
 [ "$(router)" = active ] && pass 'the CLI gave the port back at once' || fail "mavlink-router is $(router) right after the CLI finished"
+START=$SECONDS
+OUT=$("${ARK32[@]}" -p "$BRIDGE" flash --esc 1 --hex "$CONF/packages/am32-cli/fixtures/firmware.hex" 2>&1)
+RC=$?
+[ "$RC" -eq 0 ] && pass "flash ESC 1 over the bridge ($((SECONDS - START)) s)" || fail "flash exited $RC: $(echo "$OUT" | tail -5)"
 
 echo
 echo "Refusals"
