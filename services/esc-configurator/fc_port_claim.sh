@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Take the flight controller's USB port for an ESC configuration session.
 #
-# Run by `ark32 serve` (esc-configurator.service) before it opens the port, and only
+# Run by `ark32-cli serve` (esc-configurator.service) before it opens the port, and only
 # when no session holds it already. mavlink-router owns the port the rest of the
 # time, so it is stopped, and masked for the session so that nothing (the Services
 # page, a firmware flash) starts it on the port underneath the bridge. The mask is

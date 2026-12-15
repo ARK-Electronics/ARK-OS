@@ -48,16 +48,16 @@ server {
 
     }
 
-    # ESCs page -> ark32 serve (esc-configurator.service), framed by the ESCs page.
-    # It serves the configurator under /ark32/ and bridges a WebSocket at /ark32/ws to
+    # ESCs page -> ark32-cli serve (esc-configurator.service), framed by the ESCs page.
+    # It serves the configurator under /ark32-configurator/ and bridges a WebSocket at /ark32-configurator/ws to
     # the flight controller's port. It checks the browser's Origin against Host, so Host
     # keeps the port the browser used ($http_host, not $host). A session can sit idle
-    # between button presses, and ark32 pings every 20 s, well inside the timeout.
-    location = /ark32 {
-        return 301 $scheme://$http_host/ark32/;
+    # between button presses, and ark32-cli pings every 20 s, well inside the timeout.
+    location = /ark32-configurator {
+        return 301 $scheme://$http_host/ark32-configurator/;
     }
 
-    location /ark32/ {
+    location /ark32-configurator/ {
         proxy_pass http://127.0.0.1:3006;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
