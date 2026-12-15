@@ -10,10 +10,10 @@
 #
 # Usage:
 #   ARK32_CONFIGURATOR=~/code/ark/ark32-configurator bash test/esc_sitl.sh
-#   ARK32_DIR=<extracted linux-x64 ark32 archive> ARK32_CONFIGURATOR=... bash test/esc_sitl.sh
+#   ARK32_DIR=<extracted ark32-device archive> ARK32_CONFIGURATOR=... bash test/esc_sitl.sh
 #
 # Without ARK32_DIR it builds one from the configurator checkout (its device UI and
-# standalone binary; a few minutes). The browser part needs that checkout's
+# device archive; a few minutes). The browser part needs that checkout's
 # Playwright and a system Chrome. Leaves the harness running; `bash test/run.sh down`.
 set -uo pipefail
 
@@ -37,11 +37,11 @@ bridge() { curl -sf "$BASE/ark32/api/bridge"; }
 if [ -z "${ARK32_DIR:-}" ]; then
     ARK32_DIR="$(mktemp -d)/ark32"   # kept: the harness mounts it
     echo "==> building ark32 with the device UI from $CONF"
-    (cd "$CONF" && yarn generate:device > /dev/null && node scripts/build-cli-binary.mjs --out "$ARK32_DIR" --ui .output/device > /dev/null) \
+    (cd "$CONF" && yarn generate:device > /dev/null && node scripts/build-device-archive.mjs --ui .output/device --out "$ARK32_DIR" > /dev/null) \
         || { echo "esc_sitl: could not build ark32 in $CONF" >&2; exit 1; }
 fi
-ARK32=("$ARK32_DIR/ark32")
-[ -x "${ARK32[0]}" ] || { echo "esc_sitl: no ark32 executable in $ARK32_DIR" >&2; exit 1; }
+ARK32=(node "$ARK32_DIR/ark32.mjs")
+[ -f "$ARK32_DIR/ark32.mjs" ] || { echo "esc_sitl: no ark32.mjs in $ARK32_DIR" >&2; exit 1; }
 WS_MODULE="$CONF/node_modules/ws"
 
 echo "==> harness up with $ARK32_DIR"
