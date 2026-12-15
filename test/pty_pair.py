@@ -2,11 +2,11 @@
 """A null-modem cable between two pseudo-terminals: `pty_pair.py HOST_LINK SIM_LINK`.
 
 A copy of ark32-configurator's scripts/sitl/pty-pair.py, so the harness image needs
-nothing from that repo but the ark32 archive. Here it stands in for the flight
+nothing from that repo but its device archive. Here it stands in for the flight
 controller's USB port: HOST_LINK is named like its /dev/serial/by-id entry.
 
-`ark32 --sim emulate --tty SIM_LINK` plays the flight controller on one end and
-`ark32 serve --device HOST_LINK` opens the other, so the bridge reaches the
+`ark32-cli --sim emulate --tty SIM_LINK` plays the flight controller on one end and
+`ark32-cli serve --device HOST_LINK` opens the other, so the bridge reaches the
 simulator through node-serialport exactly as it reaches a real USB port. What socat
 does, without needing socat: the helper keeps each slave open itself, so either
 side can close and reopen its end, as the bridge does for every client, without

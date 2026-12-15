@@ -57,7 +57,7 @@ The ESCs page needs ark32-configurator's `ark32` binary and its device UI, which
 ARK32_CONFIGURATOR=~/code/ark/ark32-configurator bash test/esc_sitl.sh
 ```
 
-The flight controller's USB port is a PTY pair (`pty_pair.py`), named like its `/dev/serial/by-id` entry, with ark32's simulator playing an ArduPilot flight controller and four ESCs on the far end. Everything else is real: nginx's `/ark32/` block, `ark32 serve` on node-serialport, the unit's `fc_port_claim.sh`/`fc_port_release.sh` against the `systemctl` shim (which now does `mask`), and autopilot-manager's flash guard. `touch /run/ark-os-test/armed` in the container makes the stub FC report armed. Neither PX4 nor ArduPilot does ESC passthrough in its own SITL, so the next tier is a bench device: ark32-configurator's `scripts/hitl/companion.sh`.
+The flight controller's USB port is a PTY pair (`pty_pair.py`), named like its `/dev/serial/by-id` entry, with ark32-cli's simulator playing an ArduPilot flight controller and four ESCs on the far end. Everything else is real: nginx's `/ark32-configurator/` block, `ark32-cli serve` on node-serialport, the unit's `fc_port_claim.sh`/`fc_port_release.sh` against the `systemctl` shim (which now does `mask`), and autopilot-manager's flash guard. `touch /run/ark-os-test/armed` in the container makes the stub FC report armed. Neither PX4 nor ArduPilot does ESC passthrough in its own SITL, so the next tier is a bench device: ark32-configurator's `scripts/hitl/companion.sh`.
 
 ## Upgrading the fake FC to PX4 SITL
 
