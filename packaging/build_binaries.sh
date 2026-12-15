@@ -244,35 +244,36 @@ echo "${GO2RTC_SHA256}  ${GO2RTC_CACHE}" | sha256sum -c - \
     || { echo "ERROR: go2rtc checksum mismatch — GO2RTC_SHA256 in versions.env does not match $GO2RTC_ASSET $GO2RTC_VERSION" >&2; exit 1; }
 install -m 0755 "$GO2RTC_CACHE" "$BIN_DIR/go2rtc"
 
-# --- ark32: ark32-configurator's CLI; `ark32 serve` is the ESCs page's backend ---
-# One release archive holds the single-file executable, the native serialport runtime
-# it loads from node_modules/ beside itself, and the device build of the configurator
-# in ui/. It is staged whole, as its own directory, because the executable finds both
-# by their place next to it.
+# --- ark32-configurator's device archive: the ESCs page's backend (`ark32 serve`) ---
+# The bundled `ark32` CLI (ark32-configurator's binary, run by the Node staged above),
+# its serialport runtime, which carries prebuilds for every platform, and the
+# configurator's device build in ui/. Staged whole, as its own directory, because
+# ark32.mjs finds node_modules/ and ui/ by their place beside it.
 ARK32_DIR="$BUILD_DIR$PKG_PREFIX/ark32"
 if [ -n "${ARK32_CONFIGURATOR_ARCHIVE:-}" ]; then
-    echo "==> ark32 (local archive $ARK32_CONFIGURATOR_ARCHIVE, not the pinned release)"
+    echo "==> ark32-configurator (local archive $ARK32_CONFIGURATOR_ARCHIVE, not the pinned release)"
     ARK32_TARBALL="$ARK32_CONFIGURATOR_ARCHIVE"
 else
-    echo "==> ark32 ($ARK32_CONFIGURATOR_VERSION)"
+    echo "==> ark32-configurator ($ARK32_CONFIGURATOR_VERSION)"
     [ -n "$ARK32_CONFIGURATOR_SHA256" ] \
-        || { echo "ERROR: ARK32_CONFIGURATOR_SHA256 is empty in versions.env; pin the ark32 $ARK32_CONFIGURATOR_VERSION release, or set ARK32_CONFIGURATOR_ARCHIVE" >&2; exit 1; }
-    ARK32_TARBALL="$REPO_ROOT/build/ark32-linux-arm64-${ARK32_CONFIGURATOR_VERSION}.tar.gz"
+        || { echo "ERROR: ARK32_CONFIGURATOR_SHA256 is empty in versions.env; pin the ark32-configurator $ARK32_CONFIGURATOR_VERSION release, or set ARK32_CONFIGURATOR_ARCHIVE" >&2; exit 1; }
+    ARK32_TARBALL="$REPO_ROOT/build/ark32-device-${ARK32_CONFIGURATOR_VERSION}.tar.gz"
     if [ ! -f "$ARK32_TARBALL" ]; then
-        echo "    downloading ark32-linux-arm64.tar.gz"
+        echo "    downloading ark32-device.tar.gz"
         curl -fsSL -o "$ARK32_TARBALL.partial" \
-            "https://github.com/ARK-Electronics/ark32-configurator/releases/download/v${ARK32_CONFIGURATOR_VERSION}/ark32-linux-arm64.tar.gz"
+            "https://github.com/ARK-Electronics/ark32-configurator/releases/download/v${ARK32_CONFIGURATOR_VERSION}/ark32-device.tar.gz"
         mv "$ARK32_TARBALL.partial" "$ARK32_TARBALL"
     fi
     echo "${ARK32_CONFIGURATOR_SHA256}  ${ARK32_TARBALL}" | sha256sum -c - \
-        || { echo "ERROR: ark32 checksum mismatch — ARK32_CONFIGURATOR_SHA256 in versions.env does not match ark32 $ARK32_CONFIGURATOR_VERSION" >&2; exit 1; }
+        || { echo "ERROR: ark32-device checksum mismatch — ARK32_CONFIGURATOR_SHA256 in versions.env does not match $ARK32_CONFIGURATOR_VERSION" >&2; exit 1; }
 fi
 rm -rf "$ARK32_DIR"
 mkdir -p "$ARK32_DIR"
 tar -xzf "$ARK32_TARBALL" -C "$ARK32_DIR"
-[ -x "$ARK32_DIR/ark32" ] && [ -f "$ARK32_DIR/ui/index.html" ] \
-    || { echo "ERROR: $ARK32_TARBALL has no ark32 executable or no ui/; is it a Linux archive with the device UI?" >&2; exit 1; }
-"$ARK32_DIR/ark32" --version
+if [ ! -f "$ARK32_DIR/ark32.mjs" ] || [ ! -f "$ARK32_DIR/ui/index.html" ] || [ ! -d "$ARK32_DIR/node_modules/serialport" ]; then
+    echo "ERROR: $ARK32_TARBALL is not an ark32 device archive (ark32.mjs, node_modules/serialport, ui/)" >&2
+    exit 1
+fi
 
 echo "==> binaries staged in $BIN_DIR:"
 ls -1 "$BIN_DIR"
