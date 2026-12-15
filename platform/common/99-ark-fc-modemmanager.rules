@@ -1,0 +1,7 @@
+# ModemManager opens every new or changed USB serial port for about 25 s to send it
+# AT probes, holding it exclusively, so mavlink-router and the ESC configurator fail
+# to open the flight controller with "Device or resource busy". Keep it to modems.
+# ARK (PX4), PX4, and ArduPilot's application and bootloader IDs.
+ACTION!="remove", SUBSYSTEMS=="usb", ATTRS{idVendor}=="3185", ENV{ID_MM_DEVICE_IGNORE}="1"
+ACTION!="remove", SUBSYSTEMS=="usb", ATTRS{idVendor}=="26ac", ENV{ID_MM_DEVICE_IGNORE}="1"
+ACTION!="remove", SUBSYSTEMS=="usb", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="5740|5741", ENV{ID_MM_DEVICE_IGNORE}="1"
