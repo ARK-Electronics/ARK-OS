@@ -18,6 +18,7 @@ polkit.addRule(function(action, subject) {
         "rid-transmitter.service",   // JETSON-ONLY
         "jetson-can.service",        // JETSON-ONLY
         "flight-review.service",
+        "esc-configurator.service",
         "ark-ui-backend.service",
         "autopilot-manager.service",
         "connection-manager.service",

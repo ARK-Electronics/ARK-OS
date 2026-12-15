@@ -1,0 +1,27 @@
+[Unit]
+Description=ESC Configurator (ark32 serve)
+Wants=network.target
+After=network-online.target nginx.service
+
+[Service]
+Type=simple
+User=@ARK_USER@
+Group=@ARK_USER@
+# Holds claim state across a restart of this service, cleared by a reboot.
+RuntimeDirectory=esc-configurator
+RuntimeDirectoryPreserve=yes
+# The by-id glob is mavlink-router's; the exclusions keep the bootloader's port,
+# which enumerates under a matching name during a reboot, out of it.
+ExecStart=/usr/lib/ark-os/ark32/ark32 serve \
+    --listen 127.0.0.1:3006 \
+    --device /dev/serial/by-id/*ARK*-if00 \
+    --exclude *_BL_* --exclude *-BL_* \
+    --claim-cmd /usr/lib/ark-os/libexec/fc_port_claim.sh \
+    --release-cmd /usr/lib/ark-os/libexec/fc_port_release.sh
+# A crash must not leave mavlink-router stopped and masked.
+ExecStopPost=/usr/lib/ark-os/libexec/fc_port_release.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target ark-os.target

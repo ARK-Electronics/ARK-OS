@@ -65,6 +65,8 @@ done
 install -m 0755 services/mavlink-router/start_mavlink_router.sh   "$PKG$ARK/libexec/"
 install -m 0755 services/dds-agent/start_dds_agent.sh             "$PKG$ARK/libexec/"
 install -m 0755 services/flight-review/start_flight_review.sh     "$PKG$ARK/libexec/"
+install -m 0755 services/esc-configurator/fc_port_claim.sh        "$PKG$ARK/libexec/"
+install -m 0755 services/esc-configurator/fc_port_release.sh      "$PKG$ARK/libexec/"
 if [ "$P" = "jetson" ]; then
     install -m 0755 services/jetson-can/start_can_interface.sh "$PKG$ARK/libexec/"
     install -m 0755 services/jetson-can/stop_can_interface.sh  "$PKG$ARK/libexec/"
@@ -237,6 +239,8 @@ for p in \
     "$PKG$ARK/ark-ui-backend/index.js" \
     "$PKG/var/www/ark-ui/html" \
     "$PKG$ARK/flight-review/app/serve.py" \
+    "$PKG$ARK/ark32/ark32" \
+    "$PKG$ARK/ark32/ui/index.html" \
     "$PKG$ARK/libexec/ark_os_firstboot.sh" \
     "$PKG/lib/systemd/system/ark-os-firstboot.service" \
     "$PKG/DEBIAN/control"; do
