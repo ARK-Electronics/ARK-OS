@@ -24,6 +24,12 @@ case "$P" in
     # gpiod supplies the gpioset that fmu_gpio.py prefers for the FMU reset pulse.
     modalix) EXTRA_DEPENDS=", gpiod" ;;
 esac
+# Jammy's current python3.10 calls XML_SetHashSalt16Bytes, which libexpat1 gained in
+# 2.4.7-1ubuntu0.12. Paired with an older libexpat1, every Python service fails to
+# start on the missing symbol.
+if [ "$CODENAME" = jammy ]; then
+    EXTRA_DEPENDS="$EXTRA_DEPENDS, libexpat1 (>= 2.4.7-1ubuntu0.12)"
+fi
 
 # --- directory skeleton ---
 mkdir -p "$PKG/DEBIAN"
