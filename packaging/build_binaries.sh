@@ -245,7 +245,7 @@ echo "${GO2RTC_SHA256}  ${GO2RTC_CACHE}" | sha256sum -c - \
 install -m 0755 "$GO2RTC_CACHE" "$BIN_DIR/go2rtc"
 
 # --- ark32-configurator's device archive: the ESCs page's backend (`ark32-cli serve`) ---
-# The bundled `ark32` CLI (ark32-configurator's binary, run by the Node staged above),
+# The bundled `ark32-cli` (ark32-configurator's CLI, run by the Node staged above),
 # its serialport runtime, which carries prebuilds for every platform, and the
 # configurator's device build in ui/. Staged whole, as its own directory, because
 # ark32-cli.mjs finds node_modules/ and ui/ by their place beside it.
