@@ -52,7 +52,7 @@ COPY test/bin/systemctl test/bin/journalctl /usr/local/bin/
 
 # ESC configurator: the unit's claim/release scripts as shipped, and the PTY pair the
 # simulated flight controller sits behind. ark32-cli itself is mounted from an
-# ark32-device archive at run time (ARK32_DIR in test/run.sh) and runs on this image's Node 20.
+# ark32-configurator-device archive at run time (ARK32_DIR in test/run.sh) and runs on this image's Node 20.
 COPY services/esc-configurator/fc_port_claim.sh services/esc-configurator/fc_port_release.sh /usr/lib/ark-os/libexec/
 COPY test/pty_pair.py /usr/lib/ark-os/test/pty_pair.py
 RUN chmod +x /usr/local/bin/systemctl /usr/local/bin/journalctl \

@@ -10,7 +10,7 @@
 #
 # Usage:
 #   ARK32_CONFIGURATOR=~/code/ark/ark32-configurator bash test/esc_sitl.sh
-#   ARK32_DIR=<extracted ark32-device archive> ARK32_CONFIGURATOR=... bash test/esc_sitl.sh
+#   ARK32_DIR=<extracted ark32-configurator-device archive> ARK32_CONFIGURATOR=... bash test/esc_sitl.sh
 #
 # Without ARK32_DIR it builds one from the configurator checkout (its device UI and
 # device archive; a few minutes). The browser part needs that checkout's
