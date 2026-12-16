@@ -15,15 +15,19 @@ RuntimeDirectoryPreserve=yes
 # "ARK BL ...", ArduPilot's "<board>-BL" and "-Secure-BL-v10"). --restore-mavlink
 # leaves the flight controller talking MAVLink before mavlink-router gets the port
 # back: a PX4 session leaves SYS_USB_AUTO=1, where PX4 waits for the host to speak
-# first, and nothing behind the router does.
+# first, and nothing behind the router does. --state marks the claim held, so a
+# run killed mid-session is followed by one that gives the flight controller back
+# before serving.
 ExecStart=/usr/lib/ark-os/bin/node /usr/lib/ark-os/ark32-configurator/ark32-cli.mjs serve \
     --listen 127.0.0.1:3006 \
     --device /dev/serial/by-id/*ARK*-if00 \
     --exclude *_BL_* --exclude *-BL_* --exclude *-BL-* \
     --claim-cmd /usr/lib/ark-os/libexec/fc_port_claim.sh \
     --release-cmd /usr/lib/ark-os/libexec/fc_port_release.sh \
-    --restore-mavlink
-# A crash must not leave mavlink-router stopped and masked.
+    --restore-mavlink \
+    --state /run/esc-configurator/serve-claim
+# A crash must not leave mavlink-router stopped and masked for the 5 s until the
+# restart.
 ExecStopPost=/usr/lib/ark-os/libexec/fc_port_release.sh
 Restart=always
 RestartSec=5
