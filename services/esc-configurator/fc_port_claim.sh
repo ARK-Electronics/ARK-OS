@@ -22,10 +22,14 @@ fi
 
 # A router waiting to restart counts as running: it is `activating` while the
 # flight controller reboots and its port is gone, which is how a PX4 session ends.
-case "$(systemctl is-active "$ROUTER")" in
-    active|activating|reloading) touch "$STATE_DIR/router-was-active" ;;
-    *) rm -f "$STATE_DIR/router-was-active" ;;
-esac
+# A claim still in effect means the last run was killed before its release, so
+# the router is stopped by that claim and what it recorded still stands.
+if [ ! -e "$STATE_DIR/claimed" ]; then
+    case "$(systemctl is-active "$ROUTER")" in
+        active|activating|reloading) touch "$STATE_DIR/router-was-active" ;;
+        *) rm -f "$STATE_DIR/router-was-active" ;;
+    esac
+fi
 
 if ! systemctl stop "$ROUTER"; then
     echo "could not stop $ROUTER, which holds the flight controller's port" >&2
