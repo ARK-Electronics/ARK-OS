@@ -26,8 +26,7 @@ ExecStart=/usr/lib/ark-os/bin/node /usr/lib/ark-os/ark32-configurator/ark32-cli.
     --release-cmd /usr/lib/ark-os/libexec/fc_port_release.sh \
     --restore-mavlink \
     --state /run/esc-configurator/serve-claim
-# A crash must not leave mavlink-router stopped and masked for the 5 s until the
-# restart.
+# A crash must not leave mavlink-router stopped and masked.
 ExecStopPost=/usr/lib/ark-os/libexec/fc_port_release.sh
 Restart=always
 RestartSec=5
