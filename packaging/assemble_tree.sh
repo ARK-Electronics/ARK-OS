@@ -204,12 +204,15 @@ chmod 0644 "$PKG/etc/ld.so.conf.d/ark-os.conf"
 # a symbol from a newer library than the device has fails to load, so dpkg-shlibdeps
 # records the version each one needs. It reads debian/control from its working
 # directory, hence the stub. Libraries the package bundles have no dpkg information
-# and are skipped.
+# and are skipped. Left out: libraries a wheel bundles in <pkg>.libs/, which are built
+# against the manylinux baseline and find each other only once loaded, and ELF files
+# for other architectures (debugpy ships amd64 ones).
 SHLIBS_DIR="$(mktemp -d)"
 mkdir "$SHLIBS_DIR/debian"
 printf 'Source: ark-os\n\nPackage: ark-os\nArchitecture: arm64\n' > "$SHLIBS_DIR/debian/control"
-mapfile -t ELF_FILES < <(find "$PKG" -type f -size +4c -exec sh -c \
-    'for f; do [ "$(head -c 4 "$f" | od -An -tx1 | tr -d " ")" = 7f454c46 ] && printf "%s\n" "$f"; done' sh {} +)
+# Bytes 0-3 are the ELF magic, 18-19 the machine (0xb7, aarch64).
+mapfile -t ELF_FILES < <(find "$PKG" -type f -size +20c -not -path '*.libs/*' -exec sh -c \
+    'for f; do h="$(head -c 20 "$f" | od -An -v -tx1 | tr -d " \n")"; [ "${h%"${h#????????}"}" = 7f454c46 ] && [ "${h#????????????????????????????????????}" = b700 ] && printf "%s\n" "$f"; done' sh {} +)
 SHLIBS_DEPENDS="$(cd "$SHLIBS_DIR" && dpkg-shlibdeps -O --ignore-missing-info \
     -l"$PKG$ARK/lib" -l"$PKG$ARK/mavsdk/lib" "${ELF_FILES[@]}" | sed -n 's/^shlibs:Depends=//p')"
 rm -rf "$SHLIBS_DIR"
