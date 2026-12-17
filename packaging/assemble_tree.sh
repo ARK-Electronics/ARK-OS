@@ -213,11 +213,22 @@ printf 'Source: ark-os\n\nPackage: ark-os\nArchitecture: arm64\n' > "$SHLIBS_DIR
 # Bytes 0-3 are the ELF magic, 18-19 the machine (0xb7, aarch64).
 mapfile -t ELF_FILES < <(find "$PKG" -type f -size +20c -not -path '*.libs/*' -exec sh -c \
     'for f; do h="$(head -c 20 "$f" | od -An -v -tx1 | tr -d " \n")"; [ "${h%"${h#????????}"}" = 7f454c46 ] && [ "${h#????????????????????????????????????}" = b700 ] && printf "%s\n" "$f"; done' sh {} +)
-SHLIBS_DEPENDS="$(cd "$SHLIBS_DIR" && dpkg-shlibdeps -O --ignore-missing-info \
+# dpkg-shlibdeps names the build host's package for a library it finds there by the
+# same name, so the packages behind the libraries ARK-OS bundles are excluded: the
+# device uses the bundled copies, and neither rootfs has glog or gflags.
+SHLIBS_EXCLUDE=()
+for lib in "$PKG$ARK"/lib/*.so* "$PKG$ARK"/mavsdk/lib/*.so*; do
+    [ -e "$lib" ] || continue
+    owners="$(dpkg-query -S "*/$(basename "$lib")" 2>/dev/null || true)"
+    for owner in $(printf '%s\n' "$owners" | sed 's|: /.*||' | tr ',' ' '); do
+        SHLIBS_EXCLUDE+=("-x${owner%%:*}")
+    done
+done
+SHLIBS_DEPENDS="$(cd "$SHLIBS_DIR" && dpkg-shlibdeps -O --ignore-missing-info "${SHLIBS_EXCLUDE[@]}" \
     -l"$PKG$ARK/lib" -l"$PKG$ARK/mavsdk/lib" "${ELF_FILES[@]}" | sed -n 's/^shlibs:Depends=//p')"
 rm -rf "$SHLIBS_DIR"
 [ -n "$SHLIBS_DEPENDS" ] || { echo "assemble_tree: dpkg-shlibdeps found no library dependencies" >&2; exit 1; }
-echo "==> library dependencies of ${#ELF_FILES[@]} ELF files: $SHLIBS_DEPENDS"
+echo "==> library dependencies of ${#ELF_FILES[@]} ELF files (excluding ${SHLIBS_EXCLUDE[*]:-nothing}): $SHLIBS_DEPENDS"
 EXTRA_DEPENDS="$EXTRA_DEPENDS, $SHLIBS_DEPENDS"
 
 # --- DEBIAN control (token substitution) + maintainer scripts ---
