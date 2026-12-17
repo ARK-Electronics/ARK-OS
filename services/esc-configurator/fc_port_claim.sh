@@ -15,8 +15,16 @@ ROUTER=mavlink-router
 
 # Stopping the router cuts every ground station's link, which an armed vehicle
 # must keep. The flight controller refuses ESC passthrough while armed as well.
-if curl -sf --max-time 2 http://127.0.0.1:3003/details | grep -q '"armed":true'; then
+DETAILS="$(curl -sf --max-time 2 http://127.0.0.1:3003/details)"
+if echo "$DETAILS" | grep -q '"armed":true'; then
     echo "the vehicle is armed; disarm it before configuring ESCs" >&2
+    exit 1
+fi
+
+# A firmware flash stops the router and starts it again when it ends. Masked by
+# a claim in between, the router stays stopped after both are done.
+if echo "$DETAILS" | grep -q '"flashing":true'; then
+    echo "a firmware flash is running; connect again once it finishes" >&2
     exit 1
 fi
 

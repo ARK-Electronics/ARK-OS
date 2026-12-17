@@ -72,6 +72,7 @@ class AutopilotDetails(BaseModel):
     armed: bool
     device_connected: bool
     in_bootloader: bool
+    flashing: bool
     device_name: str | None
     last_heartbeat: str | None
     timestamp: str
@@ -634,7 +635,7 @@ class MAVLinkConnection:
         self.thread.start()
         logger.info("MAVLink message processing thread started")
 
-    def get_autopilot_details(self) -> AutopilotDetails:
+    def get_autopilot_details(self, flashing: bool) -> AutopilotDetails:
         """The typed boundary: the message loop fills a loose dict; this builds
         the AutopilotDetails explicitly, so the type checker verifies every
         field against the contract."""
@@ -652,6 +653,7 @@ class MAVLinkConnection:
             armed=data["armed"] and data["mavlink_connected"],
             device_connected=data["device_connected"],
             in_bootloader=data["in_bootloader"],
+            flashing=flashing,
             device_name=data["device_name"],
             last_heartbeat=data["last_heartbeat"],
             timestamp=datetime.now().isoformat(),
@@ -670,7 +672,11 @@ class AutopilotManager:
     def get_autopilot_details(self) -> AutopilotDetails:
         """Get details about the connected autopilot via MAVLink"""
         # This is now non-blocking as connection management happens in the background
-        return self.mavlink.get_autopilot_details()
+        # The ESC configurator's claim refuses while this is set: a flash stops
+        # mavlink-router and restarts it at the end, which a claim's mask blocks.
+        with self._flash_lock:
+            flashing = self._flashing
+        return self.mavlink.get_autopilot_details(flashing)
 
     def find_serial_device(self):
         """Find the ARKV6X serial device"""
