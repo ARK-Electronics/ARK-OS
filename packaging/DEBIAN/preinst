@@ -1,7 +1,7 @@
 #!/bin/sh
 # Refuse to install a package built for one OS release onto another. ARK-OS bundles
-# a venv (created with `python3 -m venv --copies`, so it binds to the system
-# python's stdlib at runtime), natively-compiled binaries, and Node — all ABI-bound
+# a venv (linked to the system python, so it binds to its version and stdlib),
+# natively-compiled binaries, and Node — all ABI-bound
 # to @CODENAME@: the system python version and shared-library sonames differ across
 # Debian/Ubuntu releases, so on the wrong release the services break at runtime. The
 # codename is part of the package name (ark-os-@PLATFORM@-@CODENAME@); this is the
