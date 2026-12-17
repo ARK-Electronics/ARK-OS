@@ -15,7 +15,10 @@ sudo mkdir -p "$PKG_PREFIX"
 sudo chown "$(id -un)" "$PKG_PREFIX"
 rm -rf "$VENV"
 
-python3 -m venv --copies "$VENV"
+# Linked to the system interpreter, not a copy of it (--copies): a copied interpreter
+# is the build host's, built against newer libraries than a device may have, and it
+# isn't upgraded with the stdlib and libraries it runs against.
+/usr/bin/python3 -m venv "$VENV"
 "$VENV/bin/pip" install --upgrade pip
 "$VENV/bin/pip" install \
     pymavlink dronecan fastapi uvicorn python-multipart psutil toml pyyaml pyserial
