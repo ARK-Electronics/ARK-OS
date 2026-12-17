@@ -266,7 +266,8 @@ for p in \
     "$PKG$ARK/libexec/ark_os_firstboot.sh" \
     "$PKG/lib/systemd/system/ark-os-firstboot.service" \
     "$PKG/DEBIAN/control"; do
-    if [ ! -e "$p" ]; then echo "MISSING: $p" >&2; missing=1; fi
+    # -L as well: venv/bin/python3 is a link to the device's interpreter.
+    if [ ! -e "$p" ] && [ ! -L "$p" ]; then echo "MISSING: $p" >&2; missing=1; fi
 done
 [ "$missing" -eq 0 ] || { echo "assemble_tree: staging is incomplete (see MISSING above)" >&2; exit 1; }
 
