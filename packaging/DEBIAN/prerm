@@ -18,6 +18,10 @@ ARK_SERVICES="mavlink-router rtsp-server ark-ui-backend autopilot-manager connec
 case "$1" in
     remove)
         if [ -d /run/systemd/system ]; then
+            # esc-configurator first, on its own: stopping it hands a held flight
+            # controller back and unmasks mavlink-router, which needs the claim
+            # scripts and the router's unit still installed.
+            systemctl stop esc-configurator 2>/dev/null || true
             systemctl stop $ARK_SERVICES ark-os.target 2>/dev/null || true
         fi
         ;;

@@ -13,10 +13,10 @@ esac
 
 # Configs and runtime data are intentionally not conffiles, so dpkg removes the
 # packaged /etc/ark-os/* files on remove; purge additionally drops the directory
-# and the runtime data under /var/lib/ark-os.
+# and the runtime data under /var/lib/ark-os and esc-configurator's state.
 case "$1" in
     purge)
-        rm -rf /var/lib/ark-os
+        rm -rf /var/lib/ark-os /var/lib/esc-configurator
         rm -rf /etc/ark-os
         rm -f /etc/systemd/journald.conf.d/10-ark-os.conf
         ;;
