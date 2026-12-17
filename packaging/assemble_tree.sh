@@ -199,12 +199,31 @@ mkdir -p "$PKG/etc/ld.so.conf.d"
 printf '%s\n' "$ARK/lib" > "$PKG/etc/ld.so.conf.d/ark-os.conf"
 chmod 0644 "$PKG/etc/ld.so.conf.d/ark-os.conf"
 
+# --- library minimums for the compiled programs ---
+# The build host's libraries are often newer than a device's, and a program that uses
+# a symbol from a newer library than the device has fails to load, so dpkg-shlibdeps
+# records the version each one needs. It reads debian/control from its working
+# directory, hence the stub. Libraries the package bundles have no dpkg information
+# and are skipped.
+SHLIBS_DIR="$(mktemp -d)"
+mkdir "$SHLIBS_DIR/debian"
+printf 'Source: ark-os\n\nPackage: ark-os\nArchitecture: arm64\n' > "$SHLIBS_DIR/debian/control"
+mapfile -t ELF_FILES < <(find "$PKG" -type f -size +4c -exec sh -c \
+    'for f; do [ "$(head -c 4 "$f" | od -An -tx1 | tr -d " ")" = 7f454c46 ] && printf "%s\n" "$f"; done' sh {} +)
+SHLIBS_DEPENDS="$(cd "$SHLIBS_DIR" && dpkg-shlibdeps -O --ignore-missing-info \
+    -l"$PKG$ARK/lib" -l"$PKG$ARK/mavsdk/lib" "${ELF_FILES[@]}" | sed -n 's/^shlibs:Depends=//p')"
+rm -rf "$SHLIBS_DIR"
+[ -n "$SHLIBS_DEPENDS" ] || { echo "assemble_tree: dpkg-shlibdeps found no library dependencies" >&2; exit 1; }
+echo "==> library dependencies of ${#ELF_FILES[@]} ELF files: $SHLIBS_DEPENDS"
+EXTRA_DEPENDS="$EXTRA_DEPENDS, $SHLIBS_DEPENDS"
+
 # --- DEBIAN control (token substitution) + maintainer scripts ---
+# EXTRA_DEPENDS is escaped, since an alternative ("a | b") would end its expression.
 sed -e "s/@PLATFORM@/$PLATFORM/g" \
     -e "s/@CODENAME@/$CODENAME/g" \
     -e "s/@VERSION@/$VERSION/g" \
     -e "s/@PYTHON@/$PYTHON_PKG/g" \
-    -e "s|@EXTRA_DEPENDS@|$EXTRA_DEPENDS|g" \
+    -e "s|@EXTRA_DEPENDS@|$(printf '%s' "$EXTRA_DEPENDS" | sed 's/[|&\\]/\\&/g')|g" \
     packaging/DEBIAN/control > "$PKG/DEBIAN/control"
 chmod 0644 "$PKG/DEBIAN/control"
 
