@@ -63,8 +63,8 @@ if [ "$(uname -m)" != "aarch64" ]; then
     echo "         for a release build (see .github/workflows/build-deb.yml)." >&2
 fi
 
-# The bundled venv (built with `python3 -m venv --copies`, which references the
-# system python's stdlib at runtime), the natively-compiled binaries, and Node are
+# The bundled venv (linked to the system python, whose stdlib and minor version its
+# packages are built for), the natively-compiled binaries, and Node are
 # ABI-bound to the build host's OS release. The host codename is therefore read
 # here and baked into the package name (ark-os-<platform>-<codename>): you build
 # each target on a host whose OS matches it. Building on a host outside the
@@ -84,7 +84,7 @@ esac
 
 HOST_CODENAME=""
 [ -r /etc/os-release ] && HOST_CODENAME="$(. /etc/os-release; echo "${VERSION_CODENAME:-}")"
-HOST_PYTHON="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null || true)"
+HOST_PYTHON="$(/usr/bin/python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null || true)"
 
 # Resolve the host codename against the platform's baseline table.
 EXPECT_PYTHON=""

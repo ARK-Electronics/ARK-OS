@@ -49,10 +49,9 @@ jobs:
             container: "debian:bookworm"
             extra_deps: ""
     # Build each platform on a host whose OS matches the target so the bundled venv
-    # and natively-compiled binaries are ABI-compatible. The venv is created with
-    # `python3 -m venv --copies`, which ships the interpreter but resolves the stdlib
-    # from the *system* python at runtime — a Noble (3.12) venv will not run on
-    # Bookworm (no system python3.12) and vice-versa. JetPack 6's Jammy package
+    # and natively-compiled binaries are ABI-compatible. The venv links to the
+    # *system* python, so its packages are built for that version — a Noble (3.12)
+    # venv will not run on Bookworm (no system python3.12) and vice-versa. JetPack 6's Jammy package
     # builds on the jetpack6 branch.
     #   - jetson: ubuntu-24.04-arm natively    (Noble / Python 3.12  = JetPack 7 rootfs)
     #   - pi:     a debian:bookworm container  (Debian 12 / Python 3.11 = Raspberry Pi OS Bookworm)
