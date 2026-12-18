@@ -13,26 +13,39 @@ set -uo pipefail
 STATE_DIR=/run/esc-configurator
 ROUTER=mavlink-router
 
+# A claim still in effect means the last run was killed before its release, so
+# the router is stopped by that claim and what it recorded still stands.
+HELD=0
+[ -e "$STATE_DIR/claimed" ] && HELD=1
+
+# autopilot-manager refuses a firmware flash while this exists. It is written
+# before the flash check below, as autopilot-manager takes its flash slot before
+# looking for it, so of an upload and a claim at the same moment one always sees
+# the other.
+touch "$STATE_DIR/claimed"
+
+refuse() {
+    [ "$HELD" = 1 ] || rm -f "$STATE_DIR/claimed"
+    echo "$1" >&2
+    exit 1
+}
+
 # Stopping the router cuts every ground station's link, which an armed vehicle
 # must keep. The flight controller refuses ESC passthrough while armed as well.
 DETAILS="$(curl -sf --max-time 2 http://127.0.0.1:3003/details)"
 if echo "$DETAILS" | grep -q '"armed":true'; then
-    echo "the vehicle is armed; disarm it before configuring ESCs" >&2
-    exit 1
+    refuse "the vehicle is armed; disarm it before configuring ESCs"
 fi
 
 # A firmware flash stops the router and starts it again when it ends. Masked by
 # a claim in between, the router stays stopped after both are done.
 if echo "$DETAILS" | grep -q '"flashing":true'; then
-    echo "a firmware flash is running; connect again once it finishes" >&2
-    exit 1
+    refuse "a firmware flash is running; connect again once it finishes"
 fi
 
 # A router waiting to restart counts as running: it is `activating` while the
 # flight controller reboots and its port is gone, which is how a PX4 session ends.
-# A claim still in effect means the last run was killed before its release, so
-# the router is stopped by that claim and what it recorded still stands.
-if [ ! -e "$STATE_DIR/claimed" ]; then
+if [ "$HELD" = 0 ]; then
     case "$(systemctl is-active "$ROUTER")" in
         active|activating|reloading) touch "$STATE_DIR/router-was-active" ;;
         *) rm -f "$STATE_DIR/router-was-active" ;;
@@ -40,11 +53,7 @@ if [ ! -e "$STATE_DIR/claimed" ]; then
 fi
 
 if ! systemctl stop "$ROUTER"; then
-    echo "could not stop $ROUTER, which holds the flight controller's port" >&2
-    exit 1
+    refuse "could not stop $ROUTER, which holds the flight controller's port"
 fi
 systemctl mask --runtime --quiet "$ROUTER" \
     || echo "warning: could not mask $ROUTER for the session" >&2
-
-# autopilot-manager refuses a firmware flash while this exists.
-touch "$STATE_DIR/claimed"
