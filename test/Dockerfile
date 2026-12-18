@@ -23,7 +23,7 @@ COPY services/ark-ui-backend/ ./
 FROM python:3.11-slim AS runtime
 ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1
 RUN apt-get update \
- && apt-get install -y --no-install-recommends nginx supervisor gcc python3-dev \
+ && apt-get install -y --no-install-recommends nginx supervisor gcc python3-dev curl \
  && rm -rf /var/lib/apt/lists/* \
  && rm -f /etc/nginx/sites-enabled/default
 
@@ -49,8 +49,14 @@ COPY test/nginx.conf /etc/nginx/conf.d/ark-ui.conf
 COPY test/supervisord.conf /etc/supervisord.conf
 COPY test/mavlink_stub.py /usr/lib/ark-os/test/mavlink_stub.py
 COPY test/bin/systemctl test/bin/journalctl /usr/local/bin/
+
+# ESC configurator: the unit's claim/release scripts as shipped, and the PTY pair the
+# simulated flight controller sits behind. ark32-cli itself is mounted from an
+# ark32-configurator-device archive at run time (ARK32_DIR in test/run.sh) and runs on this image's Node 20.
+COPY services/esc-configurator/fc_port_claim.sh services/esc-configurator/fc_port_release.sh /usr/lib/ark-os/libexec/
+COPY test/pty_pair.py /usr/lib/ark-os/test/pty_pair.py
 RUN chmod +x /usr/local/bin/systemctl /usr/local/bin/journalctl \
- && mkdir -p /usr/lib/ark-os/manifests /etc/ark-os /run/ark-os-test
+ && mkdir -p /usr/lib/ark-os/manifests /etc/ark-os /run/ark-os-test /run/esc-configurator
 
 EXPOSE 80
 CMD ["supervisord", "-c", "/etc/supervisord.conf"]

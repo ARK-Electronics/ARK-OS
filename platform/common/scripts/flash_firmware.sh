@@ -18,6 +18,13 @@ if [ -z "$SERIALDEVICE" ]; then
     exit 1
 fi
 
+# The ESC configurator holds the port for its session (esc-configurator.service).
+if [ -e /run/esc-configurator/claimed ]; then
+    jq -n --arg msg "The ESC configurator is using the flight controller's port. Disconnect it on the ESCs page first." \
+          '{status: "failed", message: $msg, percent: 0}'
+    exit 1
+fi
+
 # Stop mavlink-router so it releases the autopilot serial port. If it can't be
 # stopped it keeps the port open at 2 Mbaud and the bootloader erase will stall,
 # so fail loud instead of hanging. (systemctl stop succeeds as a no-op if the unit

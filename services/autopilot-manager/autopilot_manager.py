@@ -40,6 +40,10 @@ import uvicorn
 import pymavlink.mavutil as mavutil
 from pymavlink.dialects.v20 import common as mavlink
 
+# Written by the ESC configurator's claim script while it holds the flight
+# controller's port (services/esc-configurator/fc_port_claim.sh).
+ESC_SESSION_MARKER = "/run/esc-configurator/claimed"
+
 
 def setup_logging():
     """Setup logging configuration that outputs to stdout"""
@@ -65,8 +69,10 @@ class AutopilotDetails(BaseModel):
     current: float
     remaining: int
     mavlink_connected: bool
+    armed: bool
     device_connected: bool
     in_bootloader: bool
+    flashing: bool
     device_name: str | None
     last_heartbeat: str | None
     timestamp: str
@@ -214,6 +220,7 @@ class MAVLinkConnection:
             "current": 0.0,
             "remaining": 0,
             "mavlink_connected": False,
+            "armed": False,
             "device_connected": False,
             "in_bootloader": False,
             "device_name": None,
@@ -479,6 +486,7 @@ class MAVLinkConnection:
                         with self._lock:
                             self.autopilot_data["autopilot_type"] = self.get_autopilot_type(msg.autopilot)
                             self.autopilot_data["mavlink_connected"] = True
+                            self.autopilot_data["armed"] = bool(msg.base_mode & mavlink.MAV_MODE_FLAG_SAFETY_ARMED)
 
                         # Recovered: log once and reset the backoff so the next
                         # drop is reported promptly and probed without delay.
@@ -627,7 +635,7 @@ class MAVLinkConnection:
         self.thread.start()
         logger.info("MAVLink message processing thread started")
 
-    def get_autopilot_details(self) -> AutopilotDetails:
+    def get_autopilot_details(self, flashing: bool) -> AutopilotDetails:
         """The typed boundary: the message loop fills a loose dict; this builds
         the AutopilotDetails explicitly, so the type checker verifies every
         field against the contract."""
@@ -641,8 +649,11 @@ class MAVLinkConnection:
             current=data["current"],
             remaining=data["remaining"],
             mavlink_connected=data["mavlink_connected"],
+            # The last heartbeat's word, and only while heartbeats arrive.
+            armed=data["armed"] and data["mavlink_connected"],
             device_connected=data["device_connected"],
             in_bootloader=data["in_bootloader"],
+            flashing=flashing,
             device_name=data["device_name"],
             last_heartbeat=data["last_heartbeat"],
             timestamp=datetime.now().isoformat(),
@@ -661,7 +672,11 @@ class AutopilotManager:
     def get_autopilot_details(self) -> AutopilotDetails:
         """Get details about the connected autopilot via MAVLink"""
         # This is now non-blocking as connection management happens in the background
-        return self.mavlink.get_autopilot_details()
+        # The ESC configurator's claim refuses while this is set: a flash stops
+        # mavlink-router and restarts it at the end, which a claim's mask blocks.
+        with self._flash_lock:
+            flashing = self._flashing
+        return self.mavlink.get_autopilot_details(flashing)
 
     def find_serial_device(self):
         """Find the ARKV6X serial device"""
@@ -960,6 +975,20 @@ def upload_firmware(firmware: UploadFile, response: Response) -> UploadResponse:
         logger.warning("Rejected firmware upload: flash already in progress")
         response.status_code = 409
         return UploadResponse(status="fail", message="Firmware flash already in progress")
+
+    # The ESC configurator (esc-configurator.service) holds the flight controller's
+    # port for its session, with mavlink-router stopped; a flash would open the
+    # same port under it. Checked after taking the slot, as the configurator's
+    # claim writes the marker before it checks for a flash, so of an upload and a
+    # claim at the same moment one always sees the other.
+    if os.path.exists(ESC_SESSION_MARKER):
+        get_manager().release_flash()
+        logger.warning("Rejected firmware upload: an ESC configuration session holds the port")
+        response.status_code = 409
+        return UploadResponse(
+            status="fail",
+            message="The ESC configurator is using the flight controller's port. Disconnect it on the ESCs page first.",
+        )
 
     try:
         # Save the firmware to a temporary file
