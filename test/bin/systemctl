@@ -88,6 +88,17 @@ def main() -> int:
         print(state)
         return 0 if state == "enabled" else 1
 
+    # system-manager's root oneshots. The camera one runs its script for real, on
+    # the harness's config.txt (ARK_OS_BOOT_CONFIG); a reboot is only recorded.
+    if op == "start" and name and name.startswith("ark-camera-overlays@"):
+        import subprocess
+        script = "/usr/lib/ark-os/python/system-manager/camera_overlays.py"
+        return subprocess.call([sys.executable, "-I", script, "set", name.split("@", 1)[1]])
+    if op == "start" and name == "ark-reboot":
+        with open("/run/ark-os-test/reboot-requested", "w"):
+            pass
+        return 0
+
     if name is None or name not in units:
         # Unknown unit: succeed quietly (service-manager already gated on manifests).
         return 0

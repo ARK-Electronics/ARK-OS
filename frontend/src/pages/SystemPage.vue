@@ -118,6 +118,17 @@
         :currentHostname="currentHostname"
         @hostnameChanged="onHostnameChanged"
       />
+
+      <div class="reboot-section">
+        <h2 class="section-title">
+          <i class="fas fa-power-off"></i>
+          Reboot
+        </h2>
+        <div class="reboot-card">
+          <span>A hostname or camera change takes effect after a reboot.</span>
+          <RebootButton />
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -127,13 +138,15 @@ import SystemService from '@/services/SystemService';
 import SystemCard from './components/SystemCard.vue';
 import ProgressBar from './components/ProgressBar.vue';
 import HostnameManager from './components/HostnameManager.vue';
+import RebootButton from './components/RebootButton.vue';
 
 export default {
   name: 'SystemPage',
   components: {
     SystemCard,
     ProgressBar,
-    HostnameManager
+    HostnameManager,
+    RebootButton
   },
   data() {
     return {
@@ -633,4 +646,36 @@ export default {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
 }
+.reboot-section {
+  width: 100%;
+  margin-top: 20px;
+}
+
+.reboot-section .section-title {
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: var(--ark-color-black);
+  margin: 0 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.reboot-section .section-title i {
+  font-size: 1.2rem;
+  color: var(--ark-color-blue);
+}
+
+.reboot-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: white;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  color: var(--ark-color-grey);
+}
+
 </style>
