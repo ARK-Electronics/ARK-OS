@@ -48,7 +48,7 @@ server {
 
     }
 
-    # ESCs page -> ark32-cli serve (esc-configurator.service), framed by the ESCs page.
+    # ark32-cli serve (esc-configurator.service), framed by the ARK32 page.
     # It serves the configurator under /ark32-configurator/ and bridges a WebSocket at /ark32-configurator/ws to
     # the flight controller's port. It checks the browser's Origin against Host, so Host
     # keeps the port the browser used ($http_host, not $host). A session can sit idle

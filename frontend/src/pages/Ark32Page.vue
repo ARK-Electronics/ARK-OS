@@ -1,14 +1,14 @@
 <template>
-  <div class="esc-page">
+  <div class="ark32-page">
     <iframe
       v-if="state === 'up'"
-      class="esc-frame"
+      class="ark32-frame"
       src="/ark32-configurator/"
-      title="ESC Configurator"
+      title="ARK32 Configurator"
     ></iframe>
-    <div v-else class="esc-message">
+    <div v-else class="ark32-message">
       <template v-if="state === 'down'">
-        <h1 class="page-title">ESCs</h1>
+        <h1 class="page-title">ARK32</h1>
         <p>
           The ESC Configurator service is not answering. Start <strong>ESC Configurator</strong> on the
           <router-link to="/services-page">Services</router-link> page.
@@ -25,7 +25,7 @@
 // (esc-configurator.service) under /ark32-configurator/ and framed here, so it is the same app
 // as ark32.arkelectron.com with the flight controller reached through this device.
 export default {
-  name: 'EscPage',
+  name: 'Ark32Page',
   data() {
     return {
       state: 'loading',
@@ -57,19 +57,19 @@ export default {
 </script>
 
 <style scoped>
-.esc-page {
+.ark32-page {
   height: 100vh;
   display: flex;
   flex-direction: column;
 }
 
-.esc-frame {
+.ark32-frame {
   flex: 1;
   width: 100%;
   border: 0;
 }
 
-.esc-message .hint {
+.ark32-message .hint {
   color: var(--ark-color-black-light, #666);
 }
 </style>
