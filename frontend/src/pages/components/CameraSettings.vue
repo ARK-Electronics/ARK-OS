@@ -5,7 +5,9 @@
     <label v-if="settings.platform === 'jetson'" class="port">
       <span class="port-name">Overlay</span>
       <select v-model="overlay" :disabled="saving">
-        <option v-if="!settings.overlay" value="">Default (set when flashed)</option>
+        <option v-if="!settings.overlay" value="">
+          {{ settings.default_overlay ? `Default (${settings.default_overlay})` : 'Default' }}
+        </option>
         <option v-else-if="!settings.overlays.includes(settings.overlay)" :value="settings.overlay">
           {{ settings.overlay }}
         </option>
