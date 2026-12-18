@@ -87,6 +87,8 @@ bridge | grep -q '"releaseAt":[0-9]' && pass 'a grace period starts when the bro
 for _ in $(seq 15); do [ "$(router)" = active ] && break; sleep 1; done
 [ "$(router)" = active ] && pass 'mavlink-router is back after the grace period' || fail "mavlink-router is $(router) after the grace period"
 [ "$(masked)" = False ] && pass 'and unmasked' || fail 'mavlink-router is still masked'
+CODE=$(curl -s -o $WORK/flash.json -w '%{http_code}' -F "firmware=@$WORK/fw.px4" "$BASE/api/autopilot/firmware-upload")
+[ "$CODE" = 200 ] && pass 'a firmware upload is accepted again' || fail "firmware upload after the session answered $CODE: $(cat $WORK/flash.json)"
 
 echo
 echo "The CLI over the bridge, through nginx"
@@ -106,6 +108,7 @@ sleep 2
 OUT=$("${ARK32[@]}" -p "$BRIDGE" info 2>&1)
 echo "$OUT" | grep -q 'armed' && pass 'an armed vehicle is refused' || fail "an armed vehicle was not refused: $OUT"
 [ "$(router)" = active ] && pass 'and mavlink-router was left alone' || fail 'the refused claim stopped mavlink-router'
+docker exec "$APP" test -e /run/esc-configurator/claimed && fail 'the refused claim left its marker, which blocks firmware flashes' || pass 'and left no marker to block a firmware flash'
 docker exec "$APP" rm -f /run/ark-os-test/armed
 sleep 2
 node -e "

@@ -969,23 +969,26 @@ def upload_firmware(firmware: UploadFile, response: Response) -> UploadResponse:
             message=f"Invalid file type. Only {', '.join(allowed_extensions)} files are allowed.",
         )
 
-    # The ESC configurator (esc-configurator.service) holds the flight controller's
-    # port for its session, with mavlink-router stopped; a flash would open the
-    # same port under it.
-    if os.path.exists(ESC_SESSION_MARKER):
-        logger.warning("Rejected firmware upload: an ESC configuration session holds the port")
-        response.status_code = 409
-        return UploadResponse(
-            status="fail",
-            message="The ESC configurator is using the flight controller's port. Disconnect it on the ESCs page first.",
-        )
-
     # Claim the flash slot before touching the temp file: a concurrent upload
     # is rejected here, and can't overwrite a file the running flash is reading.
     if not get_manager().try_claim_flash():
         logger.warning("Rejected firmware upload: flash already in progress")
         response.status_code = 409
         return UploadResponse(status="fail", message="Firmware flash already in progress")
+
+    # The ESC configurator (esc-configurator.service) holds the flight controller's
+    # port for its session, with mavlink-router stopped; a flash would open the
+    # same port under it. Checked after taking the slot, as the configurator's
+    # claim writes the marker before it checks for a flash, so of an upload and a
+    # claim at the same moment one always sees the other.
+    if os.path.exists(ESC_SESSION_MARKER):
+        get_manager().release_flash()
+        logger.warning("Rejected firmware upload: an ESC configuration session holds the port")
+        response.status_code = 409
+        return UploadResponse(
+            status="fail",
+            message="The ESC configurator is using the flight controller's port. Disconnect it on the ESCs page first.",
+        )
 
     try:
         # Save the firmware to a temporary file
