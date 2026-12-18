@@ -21,7 +21,7 @@ case "${1:-up}" in
       -p 8555:8555/tcp -p 8555:8555/udp \
       alexxit/go2rtc:latest
 
-    # The ESCs page's backend: an extracted ark32-configurator device archive
+    # The ARK32 page's backend: an extracted ark32-configurator device archive
     # (ark32-cli.mjs, node_modules/ and ui/), e.g. its `yarn generate:device && yarn build:device`
     # output in packages/ark32-cli/dist/device.
     ARK32_MOUNT=()

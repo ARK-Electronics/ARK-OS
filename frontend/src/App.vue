@@ -1,5 +1,5 @@
 <template>
-  <div id="app" :class="{ 'fill-viewport': isActive('/video-page') || isActive('/esc-page') }">
+  <div id="app" :class="{ 'fill-viewport': isActive('/video-page') || isActive('/ark32') }">
     <div class="sidebar" ref="sidebar">
       <img src="@/assets/logo.png" alt="Logo" class="logo">
       <router-link class="link" :class="{ active: isActive('/') }" to="/">System</router-link>
@@ -8,7 +8,7 @@
       <router-link class="link" :class="{ active: isActive('/services-page') }" to="/services-page">Services</router-link>
       <router-link class="link" :class="{ active: isActive('/video-page') }" to="/video-page">Video</router-link>
       <router-link class="link" :class="{ active: isActive('/logs-page') }" to="/logs-page">Logs</router-link>
-      <router-link class="link" :class="{ active: isActive('/esc-page') }" to="/esc-page">ESCs</router-link>
+      <router-link class="link" :class="{ active: isActive('/ark32') }" to="/ark32">ARK32</router-link>
       <a
         class="link external-link"
         :href="`http://${hostname}.local/flight-review`"
@@ -105,7 +105,7 @@ html, body {
    content — data pages keep their natural width and stay left-aligned beside the sidebar.
    The Video page has no intrinsic width (the video is position:absolute, leaving only the
    short "Video" title in flow), so it would collapse to a thin strip. Pin #app to the
-   viewport on the Video and ESCs routes only, so the frame fills the area without also stretching
+   viewport on the Video and ARK32 routes only, so the frame fills the area without also stretching
    and centering the data pages in a full-width column. */
 #app.fill-viewport {
   width: 100%;

@@ -5,7 +5,7 @@ import AutopilotPage from '../pages/AutopilotPage.vue';
 import SystemPage from '../pages/SystemPage.vue';
 import VideoPage from '../pages/VideoPage.vue';
 import LogsPage from '../pages/LogsPage.vue';
-import EscPage from '../pages/EscPage.vue';
+import Ark32Page from '../pages/Ark32Page.vue';
 
 const routes = [
   {
@@ -39,9 +39,9 @@ const routes = [
     component: LogsPage
   },
   {
-    path: '/esc-page',
-    name: 'EscPage',
-    component: EscPage
+    path: '/ark32',
+    name: 'Ark32Page',
+    component: Ark32Page
   }
 ];
 
