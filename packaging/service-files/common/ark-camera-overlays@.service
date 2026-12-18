@@ -1,0 +1,13 @@
+[Unit]
+Description=Camera overlays (%i)
+# Started by system-manager (GET and POST /api/system/camera) through the polkit
+# grant on this unit, since config.txt, extlinux.conf and jetson-io are root's.
+# <cam0>_<cam1> sets each Raspberry Pi port's sensor in config.txt; jetson-list
+# lists jetson-io's camera overlays and jetson-<n> applies the n-th. Either takes
+# effect at the next boot. No [Install]: it only ever runs on request.
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/lib/ark-os/python/camera_overlays.py set %i
+# jetson-io builds a device tree when it applies an overlay.
+TimeoutStartSec=300
