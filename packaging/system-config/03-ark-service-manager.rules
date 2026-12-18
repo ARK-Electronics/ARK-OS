@@ -41,9 +41,9 @@ polkit.addRule(function(action, subject) {
         if (unit && ARK_OS_UNITS.indexOf(unit) !== -1) {
             return polkit.Result.YES;
         }
-        // One instance per camera choice, <cam0>_<cam1>; the unit's script
-        // checks each against its list of sensors.
-        if (unit && /^ark-camera-overlays@[a-z0-9]+_[a-z0-9]+\.service$/.test(unit)) {
+        // One instance per camera choice: <cam0>_<cam1> on a Raspberry Pi,
+        // jetson-list or jetson-<n> on a Jetson. The unit's script checks each.
+        if (unit && /^ark-camera-overlays@([a-z0-9]+_[a-z0-9]+|jetson-(list|[0-9]+))\.service$/.test(unit)) {
             return polkit.Result.YES;
         }
     }

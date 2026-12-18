@@ -20,8 +20,9 @@ export default {
     return axios.get(ENDPOINTS.camera);
   },
 
-  async setCamera(cam0, cam1) {
-    return axios.post(ENDPOINTS.camera, { cam0, cam1 });
+  // { cam0, cam1 } on a Raspberry Pi, { overlay } on a Jetson.
+  async setCamera(body) {
+    return axios.post(ENDPOINTS.camera, body);
   },
 
   async reboot() {

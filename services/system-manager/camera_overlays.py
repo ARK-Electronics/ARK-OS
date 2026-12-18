@@ -1,19 +1,27 @@
 #!/usr/bin/env python3
-"""The Raspberry Pi camera sensor on each CSI port, as config.txt names it.
+"""The camera sensor overlays the device boots with, on a Raspberry Pi or a Jetson.
 
-Compute modules don't auto-detect cameras, so config.txt loads each port's sensor
-driver with a dtoverlay line: `dtoverlay=<sensor>,cam0` for CAM0 and
-`dtoverlay=<sensor>` for CAM1, which is the overlays' default port. The firmware
-applies them at boot, so a change takes a reboot.
+Raspberry Pi: compute modules don't auto-detect cameras, so config.txt loads each
+CSI port's sensor driver with a dtoverlay line: `dtoverlay=<sensor>,cam0` for CAM0
+and `dtoverlay=<sensor>` for CAM1, which is the overlays' default port.
 
-system-manager imports this to read the current choice. Writing config.txt takes
-root, so it runs this file as `camera_overlays.py set <cam0>_<cam1>` through
-ark-camera-overlays@.service, which the service user may start through polkit.
-Standard library only: the unit runs it with the system python.
+Jetson: one overlay covers every CSI port of the carrier (IMX219 Dual, IMX477 Quad,
+...). NVIDIA's jetson-io lists the ones the image carries and applies one by adding
+its own boot entry to extlinux.conf. The carrier's flash-time default (IMX219)
+applies while that entry isn't the default.
+
+Either way the change takes a reboot. system-manager imports this to read the
+current choice. Changing it takes root, and so does listing jetson-io's overlays,
+so system-manager starts ark-camera-overlays@<instance>.service, which the service
+user may start through polkit and which runs `camera_overlays.py set <instance>`:
+`<cam0>_<cam1>` on a Pi, `jetson-list` or `jetson-<n>` (the n-th overlay jetson-io
+lists) on a Jetson. Standard library only: the unit runs it with the system python.
 """
 
+import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 
@@ -34,6 +42,12 @@ CHOICES = (NONE, KEEP, *SENSORS)
 
 CONFIG_PATHS = ("/boot/firmware/config.txt", "/boot/config.txt")
 REBOOT_MARKER = "/run/ark-os/reboot-required"
+
+JETSON_IO = os.environ.get("ARK_OS_JETSON_IO", "/opt/nvidia/jetson-io/config-by-hardware.py")
+EXTLINUX = os.environ.get("ARK_OS_EXTLINUX", "/boot/extlinux/extlinux.conf")
+# What `jetson-list` found, for system-manager to read without root. Cleared by a
+# reboot, which is also the only time the list can change.
+JETSON_OVERLAYS = "/run/ark-os/camera-overlays.json"
 
 _DTOVERLAY = re.compile(r"^\s*dtoverlay\s*=\s*([^\s#]+)")
 # Any CSI sensor overlay, offered or not, so a port is never given a second one.
@@ -165,7 +179,102 @@ def _write(path: str, text: str) -> None:
         pass
 
 
+_JETSON_HEADER = re.compile(r"^\s*Header\s+(\d+)(?:\s*\[default\])?\s*:\s*(.+?)\s*$")
+_JETSON_MODULE = re.compile(r"^\s*(\d+)\.\s+(.+?)\s*$")
+
+
+def jetson_supported() -> bool:
+    return os.path.isfile(JETSON_IO)
+
+
+def parse_jetson_list(text: str) -> tuple[str, list[str]] | None:
+    """The CSI connector's header number and its overlays, from
+    `config-by-hardware.py -l`, or None if it lists no CSI connector."""
+    headers: dict[str, tuple[str, list[str]]] = {}
+    current = None
+    for line in text.splitlines():
+        header = _JETSON_HEADER.match(line)
+        if header:
+            current = header.group(1)
+            headers[current] = (header.group(2), [])
+            continue
+        module = _JETSON_MODULE.match(line)
+        if module and current:
+            headers[current][1].append(module.group(2))
+    for number, (name, modules) in headers.items():
+        if "csi" in name.lower():
+            return number, modules
+    return None
+
+
+def jetson_current(extlinux: str) -> str:
+    """What jetson-io's boot entry names, if extlinux.conf boots it, else "" for
+    the flash-time default. jetson-io puts its choice in the entry's MENU LABEL,
+    between angle brackets."""
+    default = ""
+    menu: dict[str, str] = {}
+    label = None
+    for line in extlinux.splitlines():
+        words = line.strip().split(None, 1)
+        if len(words) < 2:
+            continue
+        key, rest = words[0].upper(), words[1].strip()
+        if key == "DEFAULT":
+            default = rest
+        elif key == "LABEL":
+            label = rest
+            menu[label] = ""
+        elif key == "MENU" and label and rest.upper().startswith("LABEL"):
+            menu[label] = rest[len("LABEL"):].strip()
+    found = re.search(r"<(.+)>", menu.get(default, ""))
+    return found.group(1).strip() if found else ""
+
+
+def _jetson_list() -> tuple[str, list[str]] | None:
+    result = subprocess.run([JETSON_IO, "-l"], capture_output=True, text=True, timeout=120)
+    if result.returncode != 0:
+        print(f"{JETSON_IO} -l exited {result.returncode}: {result.stderr.strip()}", file=sys.stderr)
+        return None
+    found = parse_jetson_list(result.stdout)
+    if not found:
+        print(f"{JETSON_IO} -l lists no CSI connector:\n{result.stdout}", file=sys.stderr)
+    return found
+
+
+def _save_jetson_list(header: str, overlays: list[str]) -> None:
+    os.makedirs(os.path.dirname(JETSON_OVERLAYS), exist_ok=True)
+    with open(JETSON_OVERLAYS, "w") as fh:
+        json.dump({"header": header, "overlays": overlays}, fh)
+
+
+def jetson_set(instance: str) -> int:
+    found = _jetson_list()
+    if not found:
+        return 1
+    header, overlays = found
+    _save_jetson_list(header, overlays)
+    if instance == "jetson-list":
+        print(f"header {header}: {', '.join(overlays) or 'no overlays'}")
+        return 0
+    index = instance[len("jetson-"):]
+    if not index.isdigit() or not 1 <= int(index) <= len(overlays):
+        print(f"invalid overlay {index!r}: want 1-{len(overlays)}", file=sys.stderr)
+        return 2
+    name = overlays[int(index) - 1]
+    result = subprocess.run([JETSON_IO, "-n", f"{header}={name}"], capture_output=True, text=True, timeout=300)
+    print(result.stdout.strip())
+    if result.returncode != 0:
+        print(f"{JETSON_IO} -n exited {result.returncode}: {result.stderr.strip()}", file=sys.stderr)
+        return 1
+    with open(REBOOT_MARKER, "w"):
+        pass
+    print(f"camera overlay {name!r} takes effect at the next boot")
+    return 0
+
+
 def set_ports(instance: str) -> int:
+    if instance.startswith("jetson-"):
+        return jetson_set(instance)
     choices = instance.split("_")
     if len(choices) != 2 or any(choice not in CHOICES for choice in choices):
         print(f"invalid camera choice {instance!r}: want <cam0>_<cam1>, each one of {', '.join(CHOICES)}",
@@ -201,7 +310,7 @@ def main(argv: list[str]) -> int:
             for port, value in read(fh.read()).items():
                 print(port, value["sensor"], value["line"])
         return 0
-    print("usage: camera_overlays.py set <cam0>_<cam1> | show", file=sys.stderr)
+    print("usage: camera_overlays.py set <cam0>_<cam1> | jetson-list | jetson-<n> | show", file=sys.stderr)
     return 2
 
 
