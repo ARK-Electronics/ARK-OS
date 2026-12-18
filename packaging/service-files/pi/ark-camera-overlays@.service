@@ -1,0 +1,10 @@
+[Unit]
+Description=Set the camera sensor overlays in config.txt (%i)
+# Started by system-manager (POST /api/system/camera) as
+# ark-camera-overlays@<cam0>_<cam1>.service, through the polkit grant on this unit:
+# config.txt is root's. The firmware applies it at the next boot. No [Install]: it
+# only ever runs on request.
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/lib/ark-os/python/camera_overlays.py set %i
