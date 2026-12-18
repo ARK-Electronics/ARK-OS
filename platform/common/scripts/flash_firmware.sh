@@ -20,7 +20,7 @@ fi
 
 # The ESC configurator holds the port for its session (esc-configurator.service).
 if [ -e /run/esc-configurator/claimed ]; then
-    jq -n --arg msg "The ESC configurator is using the flight controller's port. Disconnect it on the ESCs page first." \
+    jq -n --arg msg "The ESC configurator is using the flight controller's port. Disconnect it on the ARK32 page first." \
           '{status: "failed", message: $msg, percent: 0}'
     exit 1
 fi

@@ -244,7 +244,7 @@ echo "${GO2RTC_SHA256}  ${GO2RTC_CACHE}" | sha256sum -c - \
     || { echo "ERROR: go2rtc checksum mismatch — GO2RTC_SHA256 in versions.env does not match $GO2RTC_ASSET $GO2RTC_VERSION" >&2; exit 1; }
 install -m 0755 "$GO2RTC_CACHE" "$BIN_DIR/go2rtc"
 
-# --- ark32-configurator's device archive: the ESCs page's backend (`ark32-cli serve`) ---
+# --- ark32-configurator's device archive: the ARK32 page's backend (`ark32-cli serve`) ---
 # The bundled `ark32-cli` (ark32-configurator's CLI, run by the Node staged above),
 # its serialport runtime, which carries prebuilds for every platform, and the
 # configurator's device build in ui/. Staged whole, as its own directory, because

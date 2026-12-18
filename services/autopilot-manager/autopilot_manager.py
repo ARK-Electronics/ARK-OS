@@ -987,7 +987,7 @@ def upload_firmware(firmware: UploadFile, response: Response) -> UploadResponse:
         response.status_code = 409
         return UploadResponse(
             status="fail",
-            message="The ESC configurator is using the flight controller's port. Disconnect it on the ESCs page first.",
+            message="The ESC configurator is using the flight controller's port. Disconnect it on the ARK32 page first.",
         )
 
     try:
