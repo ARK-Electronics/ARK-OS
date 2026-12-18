@@ -1,5 +1,5 @@
 {
   "displayName": "ESC Configurator",
-  "description": "Configures and flashes the ESCs through the flight controller, from the web UI's ESCs page. MAVLink routing pauses while a browser is connected.",
+  "description": "Configures and flashes the ESCs through the flight controller, from the web UI's ARK32 page. MAVLink routing pauses while a browser is connected.",
   "visible": true
 }

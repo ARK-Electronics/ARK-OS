@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SITL for the ESCs page: everything real except the flight controller and ESCs.
+# SITL for the ARK32 page: everything real except the flight controller and ESCs.
 #
 # The Docker harness runs ARK-OS's nginx config, autopilot-manager, the unit's claim
 # and release scripts against the systemctl shim, and the real `ark32-cli serve` binary,
@@ -121,8 +121,8 @@ ws.on('error', () => {});
 [ "$(cat $WORK/origin.log)" = 403 ] && pass 'a page on another origin is refused' || fail "cross-origin socket got: $(cat $WORK/origin.log)"
 
 echo
-echo "The ESCs page in Chrome, through ARK-OS's iframe"
-if (cd "$CONF" && E2E_BASE_URL="$BASE/ark32-configurator/" E2E_FRAME_PAGE="$BASE/esc-page" yarn test:e2e > $WORK/e2e.log 2>&1); then
+echo "The ARK32 page in Chrome, through ARK-OS's iframe"
+if (cd "$CONF" && E2E_BASE_URL="$BASE/ark32-configurator/" E2E_FRAME_PAGE="$BASE/ark32" yarn test:e2e > $WORK/e2e.log 2>&1); then
     pass "$(grep -E '[0-9]+ passed' $WORK/e2e.log | tr -s ' ')"
 else
     fail 'the browser tests failed:'
