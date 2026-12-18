@@ -151,9 +151,11 @@ class CameraSettings(BaseModel):
     sensors: list[CameraSensor]
     ports: list[CameraPort]
     # Jetson: what jetson-io offers, and the one the device boots with, which is
-    # "" for the carrier's flash-time default.
+    # "" for the carrier's flash-time default. default_overlay names that default
+    # when the running device tree shows it, else "".
     overlays: list[str]
     overlay: str
+    default_overlay: str
     # The choice changed since boot.
     reboot_required: bool
 
@@ -1119,7 +1121,7 @@ def get_camera_settings() -> CameraSettings:
             platform="pi", supported=True, sensors=sensors,
             ports=[CameraPort(port=port, sensor=current[port]["sensor"], line=current[port]["line"])
                    for port in camera_overlays.PORTS],
-            overlays=[], overlay="", reboot_required=reboot_required,
+            overlays=[], overlay="", default_overlay="", reboot_required=reboot_required,
         )
     if platform_name == "jetson":
         _, overlays = jetson_overlays()
@@ -1131,12 +1133,19 @@ def get_camera_settings() -> CameraSettings:
         # jetson-io's label may wrap the name (a "CSI " prefix, say); report the
         # overlay it names when there is one.
         overlay = next((name for name in overlays if name and name in booted), booted)
+        # The default leaves no name, but while it is what the device booted, the
+        # running device tree shows its cameras.
+        default_overlay = ""
+        cameras = camera_overlays.jetson_booted_cameras()
+        if not overlay and not reboot_required and cameras:
+            default_overlay = camera_overlays.describe_cameras(overlays, cameras)
         return CameraSettings(
             platform="jetson", supported=True, sensors=[], ports=[],
-            overlays=overlays, overlay=overlay, reboot_required=reboot_required,
+            overlays=overlays, overlay=overlay, default_overlay=default_overlay,
+            reboot_required=reboot_required,
         )
     return CameraSettings(platform="", supported=False, sensors=sensors, ports=[],
-                          overlays=[], overlay="", reboot_required=False)
+                          overlays=[], overlay="", default_overlay="", reboot_required=False)
 
 
 def autopilot_busy() -> str | None:

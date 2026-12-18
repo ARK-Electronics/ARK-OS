@@ -48,6 +48,7 @@ EXTLINUX = os.environ.get("ARK_OS_EXTLINUX", "/boot/extlinux/extlinux.conf")
 # What `jetson-list` found, for system-manager to read without root. Cleared by a
 # reboot, which is also the only time the list can change.
 JETSON_OVERLAYS = "/run/ark-os/camera-overlays.json"
+DEVICE_TREE = os.environ.get("ARK_OS_DEVICE_TREE", "/sys/firmware/devicetree/base")
 
 _DTOVERLAY = re.compile(r"^\s*dtoverlay\s*=\s*([^\s#]+)")
 # Any CSI sensor overlay, offered or not, so a port is never given a second one.
@@ -228,6 +229,51 @@ def jetson_current(extlinux: str) -> str:
             menu[label] = rest[len("LABEL"):].strip()
     found = re.search(r"<(.+)>", menu.get(default, ""))
     return found.group(1).strip() if found else ""
+
+
+def _read_property(path: str) -> str:
+    try:
+        with open(path, "rb") as fh:
+            return fh.read().split(b"\0")[0].decode(errors="replace")
+    except OSError:
+        return ""
+
+
+def jetson_booted_cameras() -> tuple[str, int] | None:
+    """The sensor and how many of them the running device tree declares, from
+    tegra-camera-platform's modules, or None if it declares none or mixes sensors.
+    The flash-time default overlay leaves no name behind, only these modules."""
+    modules = os.path.join(DEVICE_TREE, "tegra-camera-platform", "modules")
+    try:
+        entries = sorted(os.listdir(modules))
+    except OSError:
+        return None
+    sensors = []
+    for module in entries:
+        path = os.path.join(modules, module)
+        if not module.startswith("module") or not os.path.isdir(path):
+            continue
+        for node in sorted(os.listdir(path)):
+            if node.startswith("drivernode") and _read_property(os.path.join(path, node, "pcl_id")) == "v4l2_sensor":
+                sensor_node = os.path.basename(_read_property(os.path.join(path, node, "sysfs-device-tree")).rstrip("/"))
+                found = re.search(r"(imx\d+|ov\d+[a-z0-9]*)", sensor_node, re.IGNORECASE)
+                if found:
+                    sensors.append(found.group(1).upper())
+    if not sensors or len(set(sensors)) != 1:
+        return None
+    return sensors[0], len(sensors)
+
+
+def describe_cameras(overlays: list[str], cameras: tuple[str, int]) -> str:
+    """The overlay jetson-io lists for that sensor and count (ARK's overlays are
+    named Single, Dual and Quad), else the count and sensor."""
+    sensor, count = cameras
+    size = {1: "single", 2: "dual", 4: "quad"}.get(count)
+    for name in overlays:
+        words = name.lower().split()
+        if sensor.lower() in words and size in words:
+            return name
+    return f"{count}× {sensor}"
 
 
 def _jetson_list() -> tuple[str, list[str]] | None:
