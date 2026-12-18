@@ -2,14 +2,27 @@
   <div v-if="settings && settings.supported" class="camera-bar">
     <span class="bar-title"><i class="fas fa-camera"></i> Camera</span>
 
-    <label v-for="port in settings.ports" :key="port.port" class="port">
-      <span class="port-name">{{ port.port.toUpperCase() }}</span>
-      <select v-model="choice[port.port]" :disabled="saving">
-        <option v-if="port.sensor === 'custom'" value="keep">Custom: {{ port.line }}</option>
-        <option value="none">None</option>
-        <option v-for="sensor in settings.sensors" :key="sensor.id" :value="sensor.id">{{ sensor.name }}</option>
+    <label v-if="settings.platform === 'jetson'" class="port">
+      <span class="port-name">Overlay</span>
+      <select v-model="overlay" :disabled="saving">
+        <option v-if="!settings.overlay" value="">Default (set when flashed)</option>
+        <option v-else-if="!settings.overlays.includes(settings.overlay)" :value="settings.overlay">
+          {{ settings.overlay }}
+        </option>
+        <option v-for="name in settings.overlays" :key="name" :value="name">{{ name }}</option>
       </select>
     </label>
+
+    <template v-else>
+      <label v-for="port in settings.ports" :key="port.port" class="port">
+        <span class="port-name">{{ port.port.toUpperCase() }}</span>
+        <select v-model="choice[port.port]" :disabled="saving">
+          <option v-if="port.sensor === 'custom'" value="keep">Custom: {{ port.line }}</option>
+          <option value="none">None</option>
+          <option v-for="sensor in settings.sensors" :key="sensor.id" :value="sensor.id">{{ sensor.name }}</option>
+        </select>
+      </label>
+    </template>
 
     <button class="apply-button" :disabled="!changed || saving" @click="apply">
       <i v-if="saving" class="fas fa-spinner fa-spin"></i>
@@ -27,9 +40,10 @@
 import SystemService from '@/services/SystemService';
 import RebootButton from './RebootButton.vue';
 
-// Compute modules don't auto-detect cameras, so config.txt names each CSI port's
-// sensor, and the firmware loads that driver at boot. The ports and sensors come from
-// system-manager, which reports the selector unsupported off the Raspberry Pi.
+// The camera drivers the device boots with. On a Raspberry Pi, config.txt names each
+// CSI port's sensor, since compute modules don't auto-detect cameras. On a Jetson, one
+// jetson-io overlay covers every port of the carrier. system-manager says which, and
+// reports the selector unsupported elsewhere.
 export default {
   name: 'CameraSettings',
   components: { RebootButton },
@@ -37,12 +51,16 @@ export default {
     return {
       settings: null,
       choice: {},
+      overlay: '',
       saving: false,
       error: ''
     };
   },
   computed: {
     changed() {
+      if (this.settings.platform === 'jetson') {
+        return this.overlay !== this.settings.overlay;
+      }
       return this.settings.ports.some((port) => this.choice[port.port] !== this.initial(port));
     }
   },
@@ -62,12 +80,16 @@ export default {
     load(settings) {
       this.settings = settings;
       this.choice = Object.fromEntries(settings.ports.map((port) => [port.port, this.initial(port)]));
+      this.overlay = settings.overlay;
     },
     async apply() {
       this.saving = true;
       this.error = '';
       try {
-        const response = await SystemService.setCamera(this.choice.cam0, this.choice.cam1);
+        const body = this.settings.platform === 'jetson'
+          ? { overlay: this.overlay }
+          : { cam0: this.choice.cam0, cam1: this.choice.cam1 };
+        const response = await SystemService.setCamera(body);
         this.load(response.data);
       } catch (error) {
         this.error = error.response?.data?.detail || error.message;
