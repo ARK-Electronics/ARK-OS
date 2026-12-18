@@ -1,0 +1,20 @@
+# Trimmed from the Pi6X image's config.txt, for the Video page's camera selector.
+dtparam=audio=on
+
+[cm4]
+otg_mode=1
+
+[cm5]
+dtoverlay=dwc2,dr_mode=host
+
+[all]
+enable_uart=1
+# Telem2 to the flight controller
+dtoverlay=uart4,ctsrts
+
+# Cameras: CAM0 takes the cam0 parameter, CAM1 is the overlay default.
+dtoverlay=imx708,cam0
+dtoverlay=imx708
+
+# Cooling fan on GPIO 19
+dtoverlay=gpio-fan,gpiopin=19

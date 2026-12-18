@@ -21,7 +21,11 @@ import socket
 import threading
 import atexit
 import time
+import json
+import urllib.request
 import uvicorn
+
+import camera_overlays
 
 
 # ── HTTP contract: the single source of truth ────────────────────────────────
@@ -123,6 +127,37 @@ class HostnameRequest(BaseModel):
 class MessageResponse(BaseModel):
     success: bool
     message: str
+
+
+class CameraSensor(BaseModel):
+    id: str
+    name: str
+
+
+class CameraPort(BaseModel):
+    port: str
+    # A camera_overlays.SENSORS id, "none", or "custom" for a line the selector
+    # doesn't offer, which `line` then holds.
+    sensor: str
+    line: str
+
+
+class CameraSettings(BaseModel):
+    # False off the Raspberry Pi, where there is no config.txt to edit.
+    supported: bool
+    sensors: list[CameraSensor]
+    ports: list[CameraPort]
+    # config.txt changed since boot.
+    reboot_required: bool
+
+
+_CAMERA_CHOICE = rf"^({'|'.join(camera_overlays.CHOICES)})$"
+
+
+class CameraRequest(BaseModel):
+    # "keep" leaves a port's line as it is.
+    cam0: str = Field(pattern=_CAMERA_CHOICE)
+    cam1: str = Field(pattern=_CAMERA_CHOICE)
 
 
 app = FastAPI(title="ARK-OS System Manager", version="1.0.0")
@@ -1031,6 +1066,39 @@ def set_hostname(new_hostname: str) -> dict[str, Any]:
         }
 
 
+def get_camera_settings() -> CameraSettings:
+    sensors = [CameraSensor(id=key, name=name) for key, name in camera_overlays.SENSORS.items()]
+    path = camera_overlays.config_path() if RaspberryPiCollector.is_raspberry_pi() or \
+        os.environ.get("ARK_OS_BOOT_CONFIG") else None
+    if not path:
+        return CameraSettings(supported=False, sensors=sensors, ports=[], reboot_required=False)
+    with open(path) as fh:
+        current = camera_overlays.read(fh.read())
+    return CameraSettings(
+        supported=True,
+        sensors=sensors,
+        ports=[CameraPort(port=port, sensor=current[port]["sensor"], line=current[port]["line"])
+               for port in camera_overlays.PORTS],
+        reboot_required=os.path.exists(camera_overlays.REBOOT_MARKER),
+    )
+
+
+def autopilot_busy() -> str | None:
+    """Why a reboot must wait, from autopilot-manager's details, or None. A
+    reboot cuts the companion's MAVLink routing, which an armed vehicle needs,
+    and a flash in progress would stop half-written."""
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:3003/details", timeout=2) as reply:
+            details = json.load(reply)
+    except (OSError, ValueError):
+        return None
+    if details.get("armed"):
+        return "The vehicle is armed. Disarm it before rebooting."
+    if details.get("flashing"):
+        return "A flight controller firmware flash is running. Reboot once it finishes."
+    return None
+
+
 @app.get("/info")
 def system_info() -> SystemInfo:
     """Get system information. The return type IS the response contract."""
@@ -1048,6 +1116,48 @@ def update_hostname(body: HostnameRequest, response: Response) -> MessageRespons
     if not result["success"]:
         response.status_code = 400
     return MessageResponse(success=result["success"], message=result["message"])
+
+
+@app.get("/camera")
+def camera_settings() -> CameraSettings:
+    """The camera sensor each CSI port's overlay loads (Raspberry Pi only)."""
+    return get_camera_settings()
+
+
+@app.post("/camera")
+def set_camera(body: CameraRequest) -> CameraSettings:
+    """Write each port's sensor overlay to config.txt, through the root
+    ark-camera-overlays@ unit. It takes effect at the next boot."""
+    if not get_camera_settings().supported:
+        raise HTTPException(status_code=400, detail="Camera overlays are set in config.txt, which only a Raspberry Pi has.")
+    unit = f"ark-camera-overlays@{body.cam0}_{body.cam1}.service"
+    try:
+        result = subprocess.run(["systemctl", "start", unit], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise HTTPException(status_code=500, detail=f"Could not update config.txt: {e}")
+    if result.returncode != 0:
+        detail = result.stderr.strip() or f"systemctl start {unit} exited {result.returncode}"
+        raise HTTPException(status_code=500, detail=f"Could not update config.txt: {detail}. See journalctl -u {unit}.")
+    return get_camera_settings()
+
+
+@app.post("/reboot")
+def reboot(response: Response) -> MessageResponse:
+    """Reboot the device, through the root ark-reboot unit."""
+    busy = autopilot_busy()
+    if busy:
+        response.status_code = 409
+        return MessageResponse(success=False, message=busy)
+    try:
+        result = subprocess.run(["systemctl", "start", "--no-block", "ark-reboot.service"],
+                                capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        response.status_code = 500
+        return MessageResponse(success=False, message=f"Could not reboot: {e}")
+    if result.returncode != 0:
+        response.status_code = 500
+        return MessageResponse(success=False, message=f"Could not reboot: {result.stderr.strip()}")
+    return MessageResponse(success=True, message="Rebooting.")
 
 
 if __name__ == '__main__':

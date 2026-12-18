@@ -49,6 +49,8 @@
         </div>
       </div>
     </div>
+
+    <CameraSettings />
   </div>
 </template>
 
@@ -65,8 +67,11 @@ const RETRY_MS = 3000;
 // resolve well within this.
 const ICE_GATHER_MS = 1500;
 
+import CameraSettings from './components/CameraSettings.vue';
+
 export default {
   name: 'VideoPage',
+  components: { CameraSettings },
   data() {
     return {
       status: 'connecting', // connecting | playing | offline | error
