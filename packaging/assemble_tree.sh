@@ -105,6 +105,8 @@ for svc in autopilot_manager connection_manager service_manager system_manager; 
     dir=$(echo "$svc" | tr '_' '-')
     install -m 0644 "services/$dir/$svc.py" "$PKG$ARK/python/$svc.py"
 done
+# Imported by system-manager, and run as root by ark-camera-overlays@.service.
+install -m 0644 services/system-manager/camera_overlays.py "$PKG$ARK/python/camera_overlays.py"
 
 # --- manifests: install one per service unit that exists on this platform ---
 for f in services/*/*.manifest.json; do

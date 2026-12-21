@@ -49,6 +49,8 @@ COPY test/nginx.conf /etc/nginx/conf.d/ark-ui.conf
 COPY test/supervisord.conf /etc/supervisord.conf
 COPY test/mavlink_stub.py /usr/lib/ark-os/test/mavlink_stub.py
 COPY test/bin/systemctl test/bin/journalctl /usr/local/bin/
+# What the Video page's camera selector edits in place of /boot/firmware/config.txt.
+COPY test/configs/pi-config.txt /run/ark-os-test/config.txt
 
 # ESC configurator: the unit's claim/release scripts as shipped, and the PTY pair the
 # simulated flight controller sits behind. ark32-cli itself is mounted from an
