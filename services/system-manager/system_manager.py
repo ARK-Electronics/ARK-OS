@@ -21,7 +21,11 @@ import socket
 import threading
 import atexit
 import time
+import json
+import urllib.request
 import uvicorn
+
+import camera_overlays
 
 
 # ── HTTP contract: the single source of truth ────────────────────────────────
@@ -123,6 +127,48 @@ class HostnameRequest(BaseModel):
 class MessageResponse(BaseModel):
     success: bool
     message: str
+
+
+class CameraSensor(BaseModel):
+    id: str
+    name: str
+
+
+class CameraPort(BaseModel):
+    port: str
+    # A camera_overlays.SENSORS id, "none", or "custom" for a line the selector
+    # doesn't offer, which `line` then holds.
+    sensor: str
+    line: str
+
+
+class CameraSettings(BaseModel):
+    # "pi" (a sensor per port, in config.txt), "jetson" (one overlay for the
+    # carrier, through jetson-io), or "" where neither applies.
+    platform: str
+    supported: bool
+    # Raspberry Pi.
+    sensors: list[CameraSensor]
+    ports: list[CameraPort]
+    # Jetson: what jetson-io offers, and the one the device boots with, which is
+    # "" for the carrier's flash-time default. default_overlay names that default
+    # when the running device tree shows it, else "".
+    overlays: list[str]
+    overlay: str
+    default_overlay: str
+    # The choice changed since boot.
+    reboot_required: bool
+
+
+_CAMERA_CHOICE = rf"^({'|'.join(camera_overlays.CHOICES)})$"
+
+
+class CameraRequest(BaseModel):
+    # Raspberry Pi: each port's sensor. "keep" leaves a port's line as it is.
+    cam0: str | None = Field(default=None, pattern=_CAMERA_CHOICE)
+    cam1: str | None = Field(default=None, pattern=_CAMERA_CHOICE)
+    # Jetson: one of CameraSettings.overlays.
+    overlay: str | None = Field(default=None, max_length=200)
 
 
 app = FastAPI(title="ARK-OS System Manager", version="1.0.0")
@@ -1031,6 +1077,93 @@ def set_hostname(new_hostname: str) -> dict[str, Any]:
         }
 
 
+def camera_platform() -> str:
+    if (RaspberryPiCollector.is_raspberry_pi() or os.environ.get("ARK_OS_BOOT_CONFIG")) \
+            and camera_overlays.config_path():
+        return "pi"
+    if (JetsonCollector.is_jetson() or os.environ.get("ARK_OS_JETSON_IO")) and camera_overlays.jetson_supported():
+        return "jetson"
+    return ""
+
+
+def start_camera_unit(instance: str, timeout: int) -> None:
+    """Run ark-camera-overlays@<instance>, the root oneshot, to completion."""
+    unit = f"ark-camera-overlays@{instance}.service"
+    try:
+        result = subprocess.run(["systemctl", "start", unit], capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise HTTPException(status_code=500, detail=f"{unit} failed: {e}")
+    if result.returncode != 0:
+        detail = result.stderr.strip() or f"systemctl start {unit} exited {result.returncode}"
+        raise HTTPException(status_code=500, detail=f"{detail}. See journalctl -u {unit}.")
+
+
+def jetson_overlays() -> tuple[str, list[str]]:
+    """jetson-io's CSI header number and overlays. Listing takes root, so the
+    unit lists them once per boot into a file this reads."""
+    if not os.path.exists(camera_overlays.JETSON_OVERLAYS):
+        start_camera_unit("jetson-list", timeout=150)
+    with open(camera_overlays.JETSON_OVERLAYS) as fh:
+        listed = json.load(fh)
+    return str(listed["header"]), [str(name) for name in listed["overlays"]]
+
+
+def get_camera_settings() -> CameraSettings:
+    sensors = [CameraSensor(id=key, name=name) for key, name in camera_overlays.SENSORS.items()]
+    reboot_required = os.path.exists(camera_overlays.REBOOT_MARKER)
+    platform_name = camera_platform()
+    if platform_name == "pi":
+        path = camera_overlays.config_path()
+        assert path
+        with open(path) as fh:
+            current = camera_overlays.read(fh.read())
+        return CameraSettings(
+            platform="pi", supported=True, sensors=sensors,
+            ports=[CameraPort(port=port, sensor=current[port]["sensor"], line=current[port]["line"])
+                   for port in camera_overlays.PORTS],
+            overlays=[], overlay="", default_overlay="", reboot_required=reboot_required,
+        )
+    if platform_name == "jetson":
+        _, overlays = jetson_overlays()
+        try:
+            with open(camera_overlays.EXTLINUX) as fh:
+                booted = camera_overlays.jetson_current(fh.read())
+        except OSError:
+            booted = ""
+        # jetson-io's label may wrap the name (a "CSI " prefix, say); report the
+        # overlay it names when there is one.
+        overlay = next((name for name in overlays if name and name in booted), booted)
+        # The default leaves no name, but while it is what the device booted, the
+        # running device tree shows its cameras.
+        default_overlay = ""
+        cameras = camera_overlays.jetson_booted_cameras()
+        if not overlay and not reboot_required and cameras:
+            default_overlay = camera_overlays.describe_cameras(overlays, cameras)
+        return CameraSettings(
+            platform="jetson", supported=True, sensors=[], ports=[],
+            overlays=overlays, overlay=overlay, default_overlay=default_overlay,
+            reboot_required=reboot_required,
+        )
+    return CameraSettings(platform="", supported=False, sensors=sensors, ports=[],
+                          overlays=[], overlay="", default_overlay="", reboot_required=False)
+
+
+def autopilot_busy() -> str | None:
+    """Why a reboot must wait, from autopilot-manager's details, or None. A
+    reboot cuts the companion's MAVLink routing, which an armed vehicle needs,
+    and a flash in progress would stop half-written."""
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:3003/details", timeout=2) as reply:
+            details = json.load(reply)
+    except (OSError, ValueError):
+        return None
+    if details.get("armed"):
+        return "The vehicle is armed. Disarm it before rebooting."
+    if details.get("flashing"):
+        return "A flight controller firmware flash is running. Reboot once it finishes."
+    return None
+
+
 @app.get("/info")
 def system_info() -> SystemInfo:
     """Get system information. The return type IS the response contract."""
@@ -1048,6 +1181,51 @@ def update_hostname(body: HostnameRequest, response: Response) -> MessageRespons
     if not result["success"]:
         response.status_code = 400
     return MessageResponse(success=result["success"], message=result["message"])
+
+
+@app.get("/camera")
+def camera_settings() -> CameraSettings:
+    """The camera sensor each CSI port's overlay loads (Raspberry Pi only)."""
+    return get_camera_settings()
+
+
+@app.post("/camera")
+def set_camera(body: CameraRequest) -> CameraSettings:
+    """Set the camera overlays the device boots with, through the root
+    ark-camera-overlays@ unit: each port's sensor in config.txt on a Raspberry
+    Pi, or jetson-io's overlay on a Jetson. It takes effect at the next boot."""
+    platform_name = camera_platform()
+    if platform_name == "pi":
+        if body.cam0 is None or body.cam1 is None:
+            raise HTTPException(status_code=422, detail="A Raspberry Pi takes cam0 and cam1.")
+        start_camera_unit(f"{body.cam0}_{body.cam1}", timeout=30)
+    elif platform_name == "jetson":
+        _, overlays = jetson_overlays()
+        if body.overlay not in overlays:
+            raise HTTPException(status_code=422, detail=f"Not an overlay jetson-io offers: {body.overlay!r}.")
+        start_camera_unit(f"jetson-{overlays.index(body.overlay) + 1}", timeout=300)
+    else:
+        raise HTTPException(status_code=400, detail="This device has no camera overlays to set.")
+    return get_camera_settings()
+
+
+@app.post("/reboot")
+def reboot(response: Response) -> MessageResponse:
+    """Reboot the device, through the root ark-reboot unit."""
+    busy = autopilot_busy()
+    if busy:
+        response.status_code = 409
+        return MessageResponse(success=False, message=busy)
+    try:
+        result = subprocess.run(["systemctl", "start", "--no-block", "ark-reboot.service"],
+                                capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        response.status_code = 500
+        return MessageResponse(success=False, message=f"Could not reboot: {e}")
+    if result.returncode != 0:
+        response.status_code = 500
+        return MessageResponse(success=False, message=f"Could not reboot: {result.stderr.strip()}")
+    return MessageResponse(success=True, message="Rebooting.")
 
 
 if __name__ == '__main__':

@@ -1,0 +1,11 @@
+[Unit]
+Description=Reboot requested from ARK-UI
+# Started by system-manager (POST /api/system/reboot) through the polkit grant on
+# this unit; the service user can't reboot the device itself. No [Install]: it
+# only ever runs on request.
+
+[Service]
+Type=oneshot
+# Lets the HTTP reply reach the browser before the network goes down.
+ExecStartPre=/usr/bin/sleep 2
+ExecStart=/usr/bin/systemctl reboot
