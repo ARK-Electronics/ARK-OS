@@ -101,7 +101,7 @@ cmake -DCMAKE_PREFIX_PATH=/usr/lib/ark-os/mavsdk -B build && cmake --build build
 Binaries run straight from the build tree work as-is (CMake's build RPATH covers them). If you `install` your program, set `CMAKE_INSTALL_RPATH=/usr/lib/ark-os/mavsdk/lib` so it finds the library at runtime. `pkg-config mavsdk` works too, via `PKG_CONFIG_PATH=/usr/lib/ark-os/mavsdk/lib/pkgconfig`. One caveat: the bundled MAVSDK tracks ARK-OS releases, so an ARK-OS upgrade may bump it under your program — if you need to pin your own MAVSDK version, install your own copy instead.
 
 ### Updating
-Re-run `install_ark_os.sh` (it upgrades ARK-OS in place and leaves jtop alone when already current), or manually `sudo apt install ./ark-os-<platform>-<codename>_<ver>_arm64.deb`. **Upgrading resets the per-service configuration under `/etc/ark-os/` to packaged defaults** — reconfigure via the web UI afterward.
+Re-run `install_ark_os.sh` (it upgrades ARK-OS in place and leaves jtop alone when already current), or manually `sudo apt install ./ark-os-<platform>-<codename>_<ver>_arm64.deb`. Upgrading keeps your settings in `/etc/ark-os/`: new options are added with their defaults, and options the new version no longer has are dropped.
 
 ### Migrating from a source install
 Installing the package on a device that was set up with the old `install.sh` flow migrates it automatically: the legacy user services and binaries are removed and your previous configs are backed up to `~/.config/ark-os-legacy-backup/`. **Reboot after installing** so no stale user-session services keep holding the autopilot UART / MAVLink ports.
