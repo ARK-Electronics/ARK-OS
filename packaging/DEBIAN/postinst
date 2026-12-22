@@ -233,8 +233,8 @@ done
 # so an RTC-less Jetson booting offline wedges until NTP converges (never, with no net).
 # timesyncd still corrects the clock once a network is up.
 systemctl disable systemd-time-wait-sync.service 2>/dev/null || true
-# First-boot finalization (default hotspot, flight-review DB, Wi-Fi unblock). Enabled
-# so a chroot-built image runs it on first boot; a live install also kicks it below.
+# First-boot finalization (default hotspot, Wi-Fi unblock). Enabled so a
+# chroot-built image runs it on first boot; a live install also kicks it below.
 systemctl enable ark-os-firstboot.service 2>/dev/null || true
 
 # ===========================================================================
@@ -304,9 +304,9 @@ if [ -d /run/systemd/system ]; then
     udevadm control --reload-rules 2>/dev/null || true
     udevadm trigger 2>/dev/null || true
 
-    # Runtime-only finalization (default hotspot, flight-review DB, Wi-Fi unblock on
-    # pi) lives in ark-os-firstboot.service so a chroot-built image self-finalizes on
-    # first boot. Kick it now for a live install; its sentinel makes it run once.
+    # Runtime-only finalization (default hotspot, Wi-Fi unblock on pi) lives in
+    # ark-os-firstboot.service so a chroot-built image self-finalizes on first boot.
+    # Kick it now for a live install; its sentinel makes it run once.
     systemctl start ark-os-firstboot.service 2>/dev/null || true
 fi
 
