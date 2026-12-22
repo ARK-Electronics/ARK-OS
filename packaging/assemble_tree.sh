@@ -86,10 +86,10 @@ fi
 mkdir -p "$PKG/etc/profile.d"
 install -m 0644 packaging/system-config/ark-os-path.sh "$PKG/etc/profile.d/ark-os.sh"
 
-# --- first-boot finalization script (tokens substituted like the postinst). Runs the
+# --- first-boot finalization script (@PLATFORM@ substituted like the postinst's). Runs the
 # runtime-only steps that can't happen in the build chroot; see ark-os-firstboot.service.
 # systemd-only (oneshot), so it lives in libexec/ alongside the other unit wrappers. ---
-sed -e "s/@ARK_USER@/$ARK_USER/g" -e "s/@PLATFORM@/$PLATFORM/g" \
+sed -e "s/@PLATFORM@/$PLATFORM/g" \
     packaging/system-config/ark_os_firstboot.sh > "$PKG$ARK/libexec/ark_os_firstboot.sh"
 chmod 0755 "$PKG$ARK/libexec/ark_os_firstboot.sh"
 
