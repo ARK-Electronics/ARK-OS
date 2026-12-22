@@ -1,6 +1,7 @@
 # Modalix platform (SiMa eLxr + ARK JAJ / PAB V3)
 
-ARK-OS as a **Debian package** for SiMa **Modalix** SoM running **eLxr 12 (aria)** —
+ARK-OS as a **Debian package** for SiMa **Modalix** SoM running **eLxr 12 (aria)**
+on SiMa 2.x or **eLxr 26.04 (bianca)** on SiMa 3.x —
 **ARK Just a Jetson** or **ARK Jetson PAB Carrier V3** with Modalix.
 
 ## Not a full OS flash
@@ -15,27 +16,30 @@ ARK-OS does **not** replace the SiMa base image. Order of operations:
 ## Build
 
 ```bash
-# On aarch64 with Debian 12/bookworm or eLxr 12/aria (Python 3.11):
+# On aarch64 with Debian 12/bookworm or eLxr 12/aria (Python 3.11), for SiMa 2.x,
+# or Debian 13/trixie or eLxr 26.04/bianca (Python 3.13), for SiMa 3.x:
 ./packaging/build.sh modalix --version=0.0.0-modalix
 
 # On x86_64 workstations the arm64 binaries/venv will not run on the SoM.
-# Use CI (ubuntu-22.04-arm + debian:bookworm) or an arm64 builder.
+# Use CI (ubuntu-22.04-arm + debian:bookworm / debian:trixie) or an arm64 builder.
 ```
 
 Package name examples:
 
-- `ark-os-modalix-bookworm_*_arm64.deb` — CI / Debian 12 builders  
-- `ark-os-modalix-aria_*_arm64.deb` — native eLxr 12 builders  
+- `ark-os-modalix-bookworm_*_arm64.deb` — CI / Debian 12 builders (SiMa 2.x)  
+- `ark-os-modalix-trixie_*_arm64.deb` — CI / Debian 13 builders (SiMa 3.x)  
+- `ark-os-modalix-aria_*_arm64.deb` / `ark-os-modalix-bianca_*_arm64.deb` — native eLxr builders  
 
-`preinst` treats **aria ↔ bookworm** as compatible for modalix only, and
-`install_ark_os.sh --ark-os-version=` downloads the bookworm build on an aria
-device for the same reason.
+`preinst` treats **aria ↔ bookworm** and **bianca ↔ trixie** as compatible for
+modalix only, and `install_ark_os.sh --ark-os-version=` downloads the bookworm
+build on an aria device and the trixie build on a bianca device for the same reason.
 
 ## Install on the SoM
 
 ```bash
 # as root on the device (user must be sima — SiMa default)
-sudo ./packaging/install_ark_os.sh --platform=modalix ./ark-os-modalix-bookworm_*.deb
+# the bookworm build on SiMa 2.x, the trixie build on SiMa 3.x; keep just one .deb here
+sudo ./packaging/install_ark_os.sh --platform=modalix ./ark-os-modalix-*_arm64.deb
 # or:
 sudo ./packaging/install_ark_os.sh --platform=modalix --ark-os-version=X.Y.Z
 ```
