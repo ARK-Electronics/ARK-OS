@@ -7,6 +7,10 @@ After=network-online.target nginx.service
 Type=simple
 User=@ARK_USER@
 Group=@ARK_USER@
+# Creates the database, or upgrades its tables, and leaves existing logs alone. On
+# every start, since the server answers 500 to every page and upload without the
+# tables, and opening a missing database leaves an empty file behind.
+ExecStartPre=/usr/lib/ark-os/venv/bin/python3 /usr/lib/ark-os/flight-review/app/setup_db.py
 ExecStart=/usr/lib/ark-os/libexec/start_flight_review.sh
 Restart=always
 RestartSec=5
